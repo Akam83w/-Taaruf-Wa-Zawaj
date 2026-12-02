@@ -160,7 +160,7 @@ function Subscribe() {
                       maxLength={60}
                       dir="ltr"
                       onChange={(e) => setReference(e.target.value)}
-                      placeholder="رقم العملية أو آخر 4 أرقام من البطاقة"
+                      placeholder="رقم العملية في إيصال SuperQi"
                     />
                     <label className="block space-y-2 text-sm">
                       <span className="font-medium">صورة وصل التحويل أو ملف PDF (اختياري)</span>

@@ -1,4 +1,3 @@
-// Modifying it without full understanding can break Macaly app functionality for the user.
 
 import { defineConfig } from 'vite'
 import { devtools } from '@tanstack/devtools-vite'

@@ -1,5 +1,3 @@
-// IMPORTANT (Macaly agent): Do not change or remove anything in this file unless you 100% understand it.
-// This config wires up Macaly-specific behavior (Visual Edits tagger, allowed hosts, dev build, prerender).
 // Modifying it without full understanding can break Macaly app functionality for the user.
 
 import { defineConfig } from 'vite'
@@ -11,7 +9,6 @@ import { nitro } from 'nitro/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import errorOverlay from "@visulima/vite-overlay"
-import { macalyTagger } from '@macaly/static-tagger'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { NitroModule } from 'nitro/types'
@@ -23,7 +20,7 @@ import type { NitroModule } from 'nitro/types'
 // Upstream nitrojs/nitro#4474 (in 3.0.260903-beta) only covers non-fallthrough
 // publicAssets, not Vite client assets; drop this once Nitro fixes those too.
 const vercelAssetCache: NitroModule = {
-  name: 'macaly-vercel-asset-cache',
+  name: 'vercel-asset-cache',
   setup(nitro) {
     if (!nitro.options.preset.startsWith('vercel')) return
     // A cache-control here stops Nitro injecting its immutable rule; this one
@@ -64,9 +61,6 @@ const config = defineConfig({
   // replaces the vite-tsconfig-paths plugin. Required — the dev server does NOT
   // read tsconfig paths without it.
   resolve: { tsconfigPaths: true },
-  server: {
-    allowedHosts: ['.macaly.dev', '.macaly.app', '.macaly-app.com', '.macaly-user-data.dev', '.e2b.app', '.e2b-juliett.dev'],
-  },
   build: {
     rolldownOptions: {
       checks: {
@@ -89,14 +83,6 @@ const config = defineConfig({
   },
   plugins: [
     devtools({ injectSource: { enabled: false } }),
-    // Macaly Tagger is crucial for proper functionality of Visual Edits in Macaly
-    !!process.env.DEV_BUILD && macalyTagger({
-      ignorePackages: [
-        '@react-three/fiber',
-        '@react-three/drei',
-        '@react-three/postprocessing',
-      ],
-    }),
     errorOverlay({
       forwardConsole: true,
       forwardedConsoleMethods: ["error", "warn"],

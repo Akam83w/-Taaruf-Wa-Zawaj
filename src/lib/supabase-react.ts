@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api } from '@/lib/api-ref'
 import { supabase } from '@/lib/supabase'
 
 type AnyArgs = Record<string, any>
@@ -437,15 +436,33 @@ export function useQuery(reference: any, args: AnyArgs | 'skip' = {}) {
   useEffect(() => {
     let alive = true
     if (argsKey === 'skip') { setValue(undefined); return }
+    const refresh = () => {
+      queryApi(path, args as AnyArgs).then((result) => { if (alive) setValue(result) })
+        .catch((error) => { if (alive) setValue(fail('ERROR', error instanceof Error ? error.message : 'تعذر تحميل البيانات.')) })
+    }
     setValue(undefined)
-    queryApi(path, args as AnyArgs).then((result) => { if (alive) setValue(result) })
-      .catch((error) => { if (alive) setValue(fail('ERROR', error instanceof Error ? error.message : 'تعذر تحميل البيانات.')) })
-    return () => { alive = false }
+    refresh()
+    window.addEventListener('supabase:refresh', refresh)
+    let channel: ReturnType<typeof supabase.channel> | null = null
+    if (path.startsWith('chat.')) {
+      channel = supabase.channel(`naseeb-${path}-${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_messages' }, refresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_conversations' }, refresh)
+        .subscribe()
+    }
+    return () => {
+      alive = false
+      window.removeEventListener('supabase:refresh', refresh)
+      if (channel) void supabase.removeChannel(channel)
+    }
   }, [path, argsKey])
   return value
 }
 export function useMutation(reference: any) {
   const path = pathOf(reference)
-  return useCallback((args: AnyArgs = {}) => mutateApi(path, args), [path])
+  return useCallback(async (args: AnyArgs = {}) => {
+    const result = await mutateApi(path, args)
+    if (result?.ok && typeof window !== 'undefined') window.dispatchEvent(new Event('supabase:refresh'))
+    return result
+  }, [path])
 }
-export { api }

@@ -9,7 +9,7 @@ if (!url || !key) {
 
 export const supabase = createClient(
   url || 'https://ndszrtfijxxrhdzmskzs.supabase.co',
-  key || '',
+  key || 'sb_publishable_n0a7wh50PgrG1G_fPQsonw_CfpJHgu_',
   {
     auth: {
       persistSession: true,

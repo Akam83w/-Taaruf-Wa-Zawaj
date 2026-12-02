@@ -243,16 +243,23 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (profileError) throw profileError
     if (usersError) throw usersError
     if (plansError) throw plansError
-    return ok({ items: (payments || []).map((p: any) => ({
-      requestId: p.id,
-      email: users?.find((u: any) => u.id === p.user_id)?.email ?? '',
-      name: profiles?.find((x: any) => x.user_id === p.user_id)?.display_name ?? '',
-      planLabel: plans?.find((x: any) => x.id === p.plan_id)?.name ?? 'اشتراك',
-      priceIQD: p.amount_iqd,
-      payerName: p.payer_name ?? '',
-      reference: p.reference ?? '',
-      createdAt: new Date(p.created_at).getTime(),
-    })) })
+    const items = await Promise.all((payments || []).map(async (p: any) => {
+      const receipt = p.receipt_path
+        ? await supabase.storage.from('payment-receipts').createSignedUrl(p.receipt_path, 600)
+        : { data: null, error: null }
+      return {
+        requestId: p.id,
+        email: users?.find((u: any) => u.id === p.user_id)?.email ?? '',
+        name: profiles?.find((x: any) => x.user_id === p.user_id)?.display_name ?? '',
+        planLabel: plans?.find((x: any) => x.id === p.plan_id)?.name ?? 'اشتراك',
+        priceIQD: p.amount_iqd,
+        payerName: p.payer_name ?? '',
+        reference: p.reference ?? '',
+        receiptUrl: receipt.data?.signedUrl ?? null,
+        createdAt: new Date(p.created_at).getTime(),
+      }
+    }))
+    return ok({ items })
   }
   if (path === 'admin.listOpenReports') {
     const user = await currentUser()
@@ -391,7 +398,8 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (planError) throw planError
     const { error } = await supabase.from('payments').insert({
       user_id: user.id, plan_id: planId, amount_iqd: plan.price_iqd,
-      method: 'qi_card', payer_name: payerName, reference, status: 'pending',
+      method: 'qi_card', payer_name: payerName, reference,
+      receipt_path: args.receiptPath ?? null, status: 'pending',
     })
     if (error) {
       if (error.code === '23505') return fail('PENDING_EXISTS', 'عندك طلب قيد المراجعة، انتظر تأكيده.')

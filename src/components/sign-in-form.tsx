@@ -48,7 +48,7 @@ export function SignInForm() {
         ) : (
           <form onSubmit={handleCodeSubmit} className="space-y-4">
             <input name="email" value={email} type="hidden" readOnly />
-            <Input name="code" type="text" inputMode="numeric" pattern="\\d{6}" dir="ltr" placeholder="000000" required disabled={isLoading} className="text-center text-lg tracking-widest" />
+            <Input name="code" type="text" inputMode="numeric" pattern="\d{6}" dir="ltr" placeholder="000000" required disabled={isLoading} className="text-center text-lg tracking-widest" />
             <Button type="submit" size="lg" className="w-full" disabled={isLoading}>{isLoading ? 'جاري التحقق...' : 'تأكيد'}</Button>
             <Button type="button" variant="ghost" className="w-full" disabled={isLoading} onClick={() => { setStep('email'); setError(null) }}>استخدام إيميل آخر</Button>
           </form>

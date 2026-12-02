@@ -100,7 +100,9 @@ const config = defineConfig({
     }),
     netlify(),
     // IMPORTANT: Do not remove nitro() — required for production build. Do NOT create nitro.config.ts; it breaks both production and preview builds.
-    nitro({ modules: [vercelAssetCache] }),
+    // Netlify's TanStack Start adapter owns the deployment output there.
+    // Keep Nitro only for non-Netlify targets to avoid competing adapters.
+    ...(!process.env.NETLIFY ? [nitro({ modules: [vercelAssetCache] })] : []),
     viteReact(),
   ],
 })

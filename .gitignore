@@ -56,3 +56,6 @@ next-env.d.ts
 .tanstack
 .gitconfig
 .macaly-git-wrapper.sh
+
+# Netlify local project state
+.netlify

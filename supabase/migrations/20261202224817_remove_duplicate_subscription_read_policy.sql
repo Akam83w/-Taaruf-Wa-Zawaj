@@ -1,0 +1,1 @@
+drop policy if exists "subscriptions own read" on public.subscriptions;

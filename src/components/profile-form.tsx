@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useMutation } from 'convex/react'
-import { api } from '../../convex/_generated/api'
+import { useMutation } from '@/lib/supabase-react'
+import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {

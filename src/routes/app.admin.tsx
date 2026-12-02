@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useMutation, useQuery } from 'convex/react'
-import { api } from '../../convex/_generated/api'
+import { useMutation, useQuery } from '@/lib/supabase-react'
+import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
 import { formatIQD } from '@/lib/matching'
 
@@ -72,6 +72,11 @@ function Admin() {
                     {p.reference}
                   </span>
                 </p>
+                {p.receiptUrl && (
+                  <a href={p.receiptUrl} target="_blank" rel="noreferrer" className="inline-flex text-primary underline">
+                    فتح وصل التحويل
+                  </a>
+                )}
                 <p className="text-muted-foreground">
                   {new Date(p.createdAt).toLocaleString('ar-IQ')}
                 </p>

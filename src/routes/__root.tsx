@@ -1,5 +1,5 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-import { MacalyBridge } from '@macaly/bridge'
+
 
 // CSS imported as a side effect — do NOT add `?url` or `?inline`.
 //
@@ -16,7 +16,7 @@ import { MacalyBridge } from '@macaly/bridge'
 // prerender is expanded to multiple static pages — `?inline` would duplicate
 // the CSS into every HTML file).
 import '../styles.css'
-import AppConvexProvider from '@/components/convex-client-provider'
+import AppSupabaseProvider from '@/components/supabase-provider'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -38,12 +38,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <MacalyBridge>
-        <body>
-          <AppConvexProvider>{children}</AppConvexProvider>
-          <Scripts />
-        </body>
-      </MacalyBridge>
+      <body>
+        <AppSupabaseProvider>{children}</AppSupabaseProvider>
+        <Scripts />
+      </body>
     </html>
   )
 }

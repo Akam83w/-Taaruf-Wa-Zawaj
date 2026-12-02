@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { useQuery } from 'convex/react'
-import { api } from '../../convex/_generated/api'
+import { useQuery } from '@/lib/supabase-react'
+import { api } from '@/lib/api-ref'
 
 export const Route = createFileRoute('/app/chats')({
   component: Chats,

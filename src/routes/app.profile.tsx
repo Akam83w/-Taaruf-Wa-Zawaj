@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useMutation, useQuery } from 'convex/react'
-import { useAuthActions } from '@convex-dev/auth/react'
-import { api } from '../../convex/_generated/api'
+import { useMutation, useQuery } from '@/lib/supabase-react'
+import { useAuthActions } from '@/lib/supabase-auth'
+import { api } from '@/lib/api-ref'
 import { ProfileForm } from '@/components/profile-form'
 import { Button } from '@/components/ui/button'
+import { supabase } from '@/lib/supabase'
 
 export const Route = createFileRoute('/app/profile')({
   component: ProfilePage,
@@ -35,16 +36,14 @@ function ProfilePage() {
     }
     setAvatarLoading(true)
     try {
-      const uploadUrl = await generateAvatarUploadUrl({})
-      const response = await fetch(uploadUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': file.type },
-        body: file,
+      const storagePath = await generateAvatarUploadUrl({})
+      const { error: uploadError } = await supabase.storage.from('profile-photos').upload(storagePath, file, {
+        upsert: true,
+        contentType: file.type,
+        cacheControl: '3600',
       })
-      if (!response.ok) throw new Error('فشل رفع الصورة، حاول مرة ثانية.')
-      const result = (await response.json()) as { storageId?: string }
-      if (!result.storageId) throw new Error('ما وصلنا معرّف الصورة من خدمة التخزين.')
-      const saved = await saveMyAvatar({ storageId: result.storageId as never })
+      if (uploadError) throw uploadError
+      const saved = await saveMyAvatar({ storageId: storagePath })
       if (!saved.ok) throw new Error(saved.message)
     } catch (error) {
       setAvatarError(error instanceof Error ? error.message : 'تعذر رفع الصورة.')

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useMutation, useQuery } from 'convex/react'
-import { api } from '../../convex/_generated/api'
+import { useMutation, useQuery } from '@/lib/supabase-react'
+import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
+import { supabase } from '@/lib/supabase'
 import { Input } from '@/components/ui/input'
 import { formatIQD } from '@/lib/matching'
 import { QRCodeSVG } from 'qrcode.react'
@@ -19,6 +20,7 @@ function Subscribe() {
   const [planId, setPlanId] = useState('')
   const [payerName, setPayerName] = useState('')
   const [reference, setReference] = useState('')
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -36,17 +38,32 @@ function Subscribe() {
   async function submit() {
     setError(null)
     setBusy(true)
+    let receiptPath: string | undefined
     try {
-      const res = await createRequest({ planId: selectedPlan, payerName, reference })
+      if (receiptFile) {
+        const { data: authData, error: authError } = await supabase.auth.getUser()
+        if (authError || !authData.user) throw new Error('انتهت جلسة الدخول. سجّل دخولك مرة ثانية.')
+        const safeName = receiptFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 70)
+        receiptPath = `${authData.user.id}/${crypto.randomUUID()}-${safeName}`
+        const { error: uploadError } = await supabase.storage.from('payment-receipts').upload(receiptPath, receiptFile, {
+          upsert: false,
+          contentType: receiptFile.type,
+        })
+        if (uploadError) throw uploadError
+      }
+      const res = await createRequest({ planId: selectedPlan, payerName, reference, receiptPath })
       if (res.ok) {
         setSent(true)
         setPayerName('')
         setReference('')
+        setReceiptFile(null)
       } else {
+        if (receiptPath) await supabase.storage.from('payment-receipts').remove([receiptPath])
         setError(res.message)
       }
-    } catch {
-      setError('صار خطأ. جرّب مرة ثانية.')
+    } catch (error) {
+      if (receiptPath) await supabase.storage.from('payment-receipts').remove([receiptPath])
+      setError(error instanceof Error ? error.message : 'صار خطأ. جرّب مرة ثانية.')
     } finally {
       setBusy(false)
     }
@@ -143,8 +160,29 @@ function Subscribe() {
                       maxLength={60}
                       dir="ltr"
                       onChange={(e) => setReference(e.target.value)}
-                      placeholder="رقم العملية أو آخر 4 أرقام من البطاقة"
+                      placeholder="رقم العملية في إيصال SuperQi"
                     />
+                    <label className="block space-y-2 text-sm">
+                      <span className="font-medium">صورة وصل التحويل أو ملف PDF (اختياري)</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                        disabled={busy}
+                        onChange={(e) => {
+                          const file = e.currentTarget.files?.[0] ?? null
+                          if (file && file.size > 5 * 1024 * 1024) {
+                            setReceiptFile(null)
+                            setError('حجم الوصل يجب ألا يتجاوز 5 ميغابايت.')
+                          } else {
+                            setError(null)
+                            setReceiptFile(file)
+                          }
+                          e.currentTarget.value = ''
+                        }}
+                        className="block w-full text-sm"
+                      />
+                      {receiptFile && <span className="block text-xs text-muted-foreground">{receiptFile.name}</span>}
+                    </label>
                     {error && (
                       <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-medium text-destructive">
                         {error}

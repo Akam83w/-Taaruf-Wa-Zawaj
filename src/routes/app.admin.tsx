@@ -72,6 +72,11 @@ function Admin() {
                     {p.reference}
                   </span>
                 </p>
+                {p.receiptUrl && (
+                  <a href={p.receiptUrl} target="_blank" rel="noreferrer" className="inline-flex text-primary underline">
+                    فتح وصل التحويل
+                  </a>
+                )}
                 <p className="text-muted-foreground">
                   {new Date(p.createdAt).toLocaleString('ar-IQ')}
                 </p>

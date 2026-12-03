@@ -6,12 +6,14 @@ import type { Id } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { REPORT_REASONS } from '@/lib/matching'
+import { useLanguage, translateOption } from '@/lib/i18n'
 
 export const Route = createFileRoute('/app/chat/$conversationId')({
   component: ChatPage,
 })
 
 function ChatPage() {
+  const { t, language } = useLanguage()
   const { conversationId } = Route.useParams()
   const id = conversationId as Id<'conversations'>
   const [profileOpen, setProfileOpen] = useState(false)
@@ -38,7 +40,7 @@ function ChatPage() {
   }, [messageCount])
 
   if (data === undefined) {
-    return <p className="text-center text-muted-foreground">جاري التحميل...</p>
+    return <p className="text-center text-muted-foreground">{t('loading')}</p>
   }
 
   if (!data.ok) {
@@ -47,12 +49,12 @@ function ChatPage() {
         <p className="font-bold">{data.message}</p>
         {data.code === 'SUBSCRIPTION_REQUIRED' && (
           <Button asChild>
-            <Link to="/app/subscribe">فعّل الاشتراك</Link>
+            <Link to="/app/subscribe">{t('activateSubscription')}</Link>
           </Button>
         )}
         <div>
           <Link to="/app/chats" className="text-sm text-muted-foreground underline">
-            رجوع للمحادثات
+            {t('chatBack')}
           </Link>
         </div>
       </div>
@@ -71,26 +73,26 @@ function ChatPage() {
       if (res.ok) setText('')
       else setError(res.message)
     } catch {
-      setError('ما انرسلت الرسالة. جرّب مرة ثانية.')
+      setError(t('messageError'))
     } finally {
       setSending(false)
     }
   }
 
   async function doBlock() {
-    if (!window.confirm('تريد تحظر هذا الشخص؟ ما راح تشوفه وما يشوفك.')) return
+    if (!window.confirm(t('blockConfirm'))) return
     try {
       const res = await block({ otherUserId })
       if (res.ok) await navigate({ to: '/app/chats' })
       else setError(res.message)
     } catch {
-      setError('ما تم الحظر. جرّب مرة ثانية.')
+      setError(t('blockError'))
     }
   }
 
   async function doReport() {
     if (!reason) {
-      setError('اختر سبب البلاغ.')
+      setError(t('noReason'))
       return
     }
     setError(null)
@@ -99,13 +101,13 @@ function ChatPage() {
       if (res.ok) {
         setReportOpen(false)
         setMenuOpen(false)
-        setNotice('وصلنا بلاغك وتم حظر هذا الشخص تلقائياً. شكراً لك.')
+        setNotice(t('reportSuccess'))
         await navigate({ to: '/app/chats' })
       } else {
         setError(res.message)
       }
     } catch {
-      setError('ما انرسل البلاغ. جرّب مرة ثانية.')
+      setError(t('reportError'))
     }
   }
 
@@ -117,8 +119,8 @@ function ChatPage() {
         </Link>
         <h1 className="text-lg font-extrabold">{data.otherName}</h1>
         <div className="flex gap-1">
-          <Button variant="outline" size="sm" onClick={() => setProfileOpen((o) => !o)}>الملف الشخصي</Button>
-          <Button variant="outline" size="sm" onClick={() => void doBlock()}>حظر</Button>
+          <Button variant="outline" size="sm" onClick={() => setProfileOpen((o) => !o)}{t('chatProfile')}</Button>
+          <Button variant="outline" size="sm" onClick={() => void doBlock()}{t('block')}</Button>
           <Button variant="ghost" size="sm" onClick={() => setMenuOpen((o) => !o)}>⋯</Button>
         </div>
       </div>
@@ -127,7 +129,7 @@ function ChatPage() {
         <div className="space-y-3 rounded-xl border border-border bg-card p-4">
           {!reportOpen ? (
             <Button variant="outline" className="w-full" onClick={() => setReportOpen(true)}>
-              إبلاغ عن هذا الحساب
+              {t('report')}
             </Button>
           ) : (
             <div className="space-y-3">
@@ -136,7 +138,7 @@ function ChatPage() {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
               >
-                <option value="">سبب البلاغ</option>
+                <option value="">{t('reportReason')}</option>
                 {REPORT_REASONS.map((r) => (
                   <option key={r} value={r}>
                     {r}
@@ -148,7 +150,7 @@ function ChatPage() {
                 maxLength={500}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
-                placeholder="تفاصيل إضافية (اختياري)"
+                placeholder={t('reportDetails')}
               />
               <div className="flex gap-2">
                 <Button className="flex-1" onClick={() => void doReport()}>
@@ -166,22 +168,22 @@ function ChatPage() {
       {profileOpen && (
         <div className="rounded-2xl border border-border bg-card p-4">
           {otherProfile === undefined ? (
-            <p className="text-center text-sm text-muted-foreground">جاري تحميل الملف...</p>
+            <p className="text-center text-sm text-muted-foreground">{t('profileLoading')}</p>
           ) : 'ok' in otherProfile ? (
             <p className="text-sm text-muted-foreground">{otherProfile.message}</p>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 {otherProfile.avatarUrl ? <img src={otherProfile.avatarUrl} alt="" className="size-16 rounded-full object-cover" /> : <span className="flex size-16 items-center justify-center rounded-full bg-secondary text-2xl font-bold">{otherProfile.name.charAt(0)}</span>}
-                <div><h2 className="text-lg font-extrabold">{otherProfile.name}</h2><p className="text-sm text-muted-foreground">{otherProfile.age} سنة · {otherProfile.city}</p></div>
+                <div><h2 className="text-lg font-extrabold">{otherProfile.name}</h2><p className="text-sm text-muted-foreground">{otherProfile.age} · {otherProfile.city}</p></div>
               </div>
-              {otherProfile.education && <p className="text-sm"><strong>الدراسة:</strong> {otherProfile.education}</p>}
-              {otherProfile.job && <p className="text-sm"><strong>العمل:</strong> {otherProfile.job}</p>}
-              {otherProfile.goal && <p className="text-sm"><strong>الهدف:</strong> {otherProfile.goal}</p>}
-              {otherProfile.interests.length > 0 && <div><p className="mb-1 text-sm font-bold">الاهتمامات</p><div className="flex flex-wrap gap-2">{otherProfile.interests.map((interest) => <span key={interest} className="rounded-full bg-secondary px-3 py-1 text-xs">{interest}</span>)}</div></div>}
+              {otherProfile.education && <p className="text-sm"><strong>{t('educationLabel')}:</strong> {otherProfile.education}</p>}
+              {otherProfile.job && <p className="text-sm"><strong>{t('job')}:</strong> {otherProfile.job}</p>}
+              {otherProfile.goal && <p className="text-sm"><strong>{t('goalLabel')}:</strong> {otherProfile.goal}</p>}
+              {otherProfile.interests.length > 0 && <div><p className="mb-1 text-sm font-bold">{t('interestsLabel')}</p><div className="flex flex-wrap gap-2">{otherProfile.interests.map((interest) => <span key={interest} className="rounded-full bg-secondary px-3 py-1 text-xs">{interest}</span>)}</div></div>}
               {otherProfile.bio && <p className="whitespace-pre-wrap text-sm leading-relaxed">{otherProfile.bio}</p>}
-              {!otherProfile.education && !otherProfile.job && !otherProfile.goal && !otherProfile.interests.length && !otherProfile.bio && <p className="text-sm text-muted-foreground">هذا الشخص مخلي معلوماته الإضافية مخفية.</p>}
-              <Button variant="ghost" size="sm" onClick={() => setProfileOpen(false)}>إغلاق الملف</Button>
+              {!otherProfile.education && !otherProfile.job && !otherProfile.goal && !otherProfile.interests.length && !otherProfile.bio && <p className="text-sm text-muted-foreground">{t('otherHidden')}</p>}
+              <Button variant="ghost" size="sm" onClick={() => setProfileOpen(false)}{t('closeProfile')}</Button>
             </div>
           )}
         </div>
@@ -192,7 +194,7 @@ function ChatPage() {
       <div className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-border bg-card p-3">
         {data.messages.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            ابدأ بالسلام والتعارف باحترام.
+            {t('greeting')}
           </p>
         ) : (
           data.messages.map((m) => (
@@ -224,7 +226,7 @@ function ChatPage() {
           value={text}
           maxLength={1000}
           onChange={(e) => setText(e.target.value)}
-          placeholder="اكتب رسالتك..."
+          placeholder={t('messagePlaceholder')}
           disabled={sending}
         />
         <Button type="submit" disabled={sending || !text.trim()}>

@@ -144,7 +144,7 @@ function ProfilePage() {
           if (!window.confirm('سيؤدي هذا إلى حذف حسابك وملفك ومحادثاتك وبياناتك نهائياً. هل تريد المتابعة؟')) return
           setDeleting(true); setAccountError(null)
           try {
-            const { error } = await supabase.rpc('delete_my_account')
+            const { error } = await supabase.functions.invoke('delete-account', { body: {} })
             if (error) throw error
             await signOut()
             window.location.href = '/'

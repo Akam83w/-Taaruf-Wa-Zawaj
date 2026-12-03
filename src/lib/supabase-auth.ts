@@ -11,13 +11,13 @@ export function useAuthActions() {
       if (error) throw error
     },
 
-    signUp: async (formData: FormData) => {
+    signUp: async (formData: FormData, captchaToken?: string) => {
       const email = normalizeEmail(formData.get('email'))
       const password = String(formData.get('password') ?? '')
       if (!email) throw new Error('EMAIL_REQUIRED')
       if (password.length < 8) throw new Error('PASSWORD_TOO_SHORT')
 
-      const { data, error } = await supabase.auth.signUp({ email, password })
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { captchaToken } })
       if (error) {
         if (error.message.toLowerCase().includes('already registered') ||
             error.message.toLowerCase().includes('already been registered') ||
@@ -37,13 +37,13 @@ export function useAuthActions() {
       }
     },
 
-    signIn: async (formData: FormData) => {
+    signIn: async (formData: FormData, captchaToken?: string) => {
       const email = normalizeEmail(formData.get('email'))
       const password = String(formData.get('password') ?? '')
       if (!email) throw new Error('EMAIL_REQUIRED')
       if (!password) throw new Error('PASSWORD_REQUIRED')
 
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } })
       if (error) {
         if (error.message.toLowerCase().includes('invalid login credentials')) {
           throw new Error('INVALID_CREDENTIALS')

@@ -83,6 +83,7 @@ async function mapProfile(row: any, own = false) {
     minAge: row.min_age ?? 20,
     maxAge: row.max_age ?? 40,
     sameCityOnly: row.same_city_only ?? false,
+    verified: row.is_verified === true,
     showInterests: row.show_interests === true,
     showBio: row.show_bio === true,
     showJob: row.show_job === true,
@@ -202,7 +203,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
       if (candidate.age < mine.minAge || candidate.age > mine.maxAge) return []
       if (mine.sameCityOnly && candidate.city !== mine.city) return []
       return [{
-        userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city, governorate: candidate.governorate,
+        userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city, governorate: candidate.governorate, verified: candidate.verified,
         avatarUrl: candidate.avatarUrl,
         education: candidate.showEducation ? candidate.education : 'غير معروض',
         job: candidate.showJob ? candidate.job : 'غير معروض',
@@ -420,7 +421,7 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
       .update({ status: args.status, admin_note: String(args.note || '').slice(0, 500), reviewed_by: user.id, reviewed_at: new Date().toISOString() })
       .eq('id', args.verificationId).eq('status', 'pending').select('user_id').single()
     if (verificationError) throw verificationError
-    const { error: profileError } = await supabase.from('profiles').update({ is_verified: args.status === 'approved' }).eq('user_id', verification.user_id)
+    const { error: profileError } = await supabase.rpc('admin_set_profile_verified', { target_user: verification.user_id, verified: args.status === 'approved' })
     if (profileError) throw profileError
     return ok()
   }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLanguage } from '@/lib/i18n'
+import { useLanguage, translateOption } from '@/lib/i18n'
 import { useMutation } from '@/lib/supabase-react'
 import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
@@ -7,8 +7,6 @@ import { Input } from '@/components/ui/input'
 import {
   CITIES,
   EDUCATION,
-  GENDER_LABEL,
-  GOAL_LABEL,
   INTERESTS,
 } from '@/lib/matching'
 import type { Gender, Goal } from '@/lib/matching'
@@ -149,7 +147,7 @@ export function ProfileForm({
   submitLabel: string
   onSaved?: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
   const upsert = useMutation(api.profiles.upsertMine)
   const [form, setForm] = useState<FormState>(() => initialState(initial))
   const [error, setError] = useState<string | null>(null)
@@ -208,7 +206,7 @@ export function ProfileForm({
       setSaved(true)
       onSaved?.()
     } catch {
-      setError('صار خطأ بالحفظ. جرّب مرة ثانية.')
+      setError(language === 'en' ? 'Could not save. Please try again.' : language === 'ku' ? 'پاشەکەوتکردن سەرکەوتوو نەبوو. دووبارە هەوڵ بدەرەوە.' : 'صار خطأ بالحفظ. جرّب مرة ثانية.')
     } finally {
       setSaving(false)
     }
@@ -251,7 +249,7 @@ export function ProfileForm({
           inputMode="numeric"
           value={form.age}
           onChange={(e) => update('age', e.target.value)}
-          placeholder="مثال: 27"
+          placeholder="27"
         />
       </Field>
 
@@ -264,7 +262,7 @@ export function ProfileForm({
           <option value="">{t('choose')}</option>
           {CITIES.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {translateOption(c, language)}
             </option>
           ))}
         </select>
@@ -276,7 +274,7 @@ export function ProfileForm({
           value={form.education}
           onChange={(e) => update('education', e.target.value)}
         >
-          <option value="">اختر</option>
+          <option value="">{t('choose')}</option>
           {EDUCATION.map((e) => (
             <option key={e} value={e}>
               {e}
@@ -290,7 +288,7 @@ export function ProfileForm({
           value={form.job}
           maxLength={40}
           onChange={(e) => update('job', e.target.value)}
-          placeholder="مثال: موظف، طالب، صاحب محل"
+          placeholder={language === 'en' ? 'e.g. Teacher, student, business owner' : language === 'ku' ? 'بۆ نموونە: مامۆستا، خوێندکار، خاوەن کار' : 'مثال: موظف، طالب، صاحب محل'}
         />
       </Field>
 
@@ -330,7 +328,7 @@ export function ProfileForm({
             <span className="font-medium">{label}</span>
             <span className="flex items-center gap-2">
               <span className={form[key] ? 'text-emerald-600' : 'text-muted-foreground'}>{form[key] ? t('public') : t('private')}</span>
-              <input type="checkbox" aria-label={`إظهار ${label} للعام`} className="size-5 accent-primary" checked={form[key]} onChange={(e) => update(key, e.target.checked)} />
+              <input type="checkbox" aria-label={`Show ${label} publicly`} className="size-5 accent-primary" checked={form[key]} onChange={(e) => update(key, e.target.checked)} />
             </span>
           </label>
         ))}

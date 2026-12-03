@@ -143,7 +143,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const mine = await mapProfile(mineRow, true)
     if (mine.suspended) return fail('SUSPENDED', 'حسابك موقوف.')
     const [{ data, error }, { data: outgoing, error: likesError }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300),
+      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id),
       supabase.from('likes').select('to_user,action').eq('from_user', user.id),
     ])
     if (error) throw error

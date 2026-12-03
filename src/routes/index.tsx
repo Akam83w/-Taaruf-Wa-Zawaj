@@ -36,7 +36,7 @@ function Landing() {\n  const { t } = useLanguage()
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <span className="text-xl font-extrabold text-primary">نصيب</span>
           <Button asChild size="sm">
-            <Link to="/app">دخول</Link>
+            <Link to="/app">{t('signIn')}</Link>
           </Button>
         </div>
       </header>

@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAdminRouteImport } from './routes/app.admin'
 import { Route as AppChatsRouteImport } from './routes/app.chats'
+import { Route as AppBlockedRouteImport } from './routes/app.blocked'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
 import { Route as AppSubscribeRouteImport } from './routes/app.subscribe'
 import { Route as AppChatConversationIdRouteImport } from './routes/app.chat.$conversationId'
@@ -43,6 +44,11 @@ const AppChatsRoute = AppChatsRouteImport.update({
   path: '/chats',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBlockedRoute = AppBlockedRouteImport.update({
+  id: '/blocked',
+  path: '/blocked',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -64,6 +70,9 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
+  '/app/blocked': typeof AppBlockedRoute
+  '/app/blocked': typeof AppBlockedRoute
+  '/app/blocked': typeof AppBlockedRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -96,6 +105,9 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/admin'
     | '/app/chats'
+    | '/app/blocked'
+    | '/app/blocked'
+    | '/app/blocked'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'
@@ -163,6 +175,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/blocked': {
+      id: '/app/blocked'
+      path: '/blocked'
+      fullPath: '/app/blocked'
+      preLoaderRoute: typeof AppBlockedRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/profile': {
       id: '/app/profile'
       path: '/profile'
@@ -190,6 +209,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppChatsRoute: typeof AppChatsRoute
+  AppBlockedRoute: typeof AppBlockedRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSubscribeRoute: typeof AppSubscribeRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -199,6 +219,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppChatsRoute: AppChatsRoute,
+  AppBlockedRoute: AppBlockedRoute,
   AppProfileRoute: AppProfileRoute,
   AppSubscribeRoute: AppSubscribeRoute,
   AppIndexRoute: AppIndexRoute,

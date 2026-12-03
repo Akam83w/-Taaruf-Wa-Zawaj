@@ -21,7 +21,7 @@ const CITY_TO_GOVERNORATE: Record<string, string> = {
 }
 export function cityToGovernorate(value?: string | null): string {
   if (!value) return ''
-  return CITY_TO_GOVERNORATE[value] || (IRAQ_GOVERNORATES.includes(value) ? value : 'مدينة عراقية أخرى')
+  return CITY_TO_GOVERNORATE[value] || (IRAQ_GOVERNORATES.includes(value) ? value : '')
 }
 
 export const EDUCATION = ['ابتدائية', 'متوسطة', 'إعدادية', 'دبلوم', 'بكالوريوس', 'دراسات عليا']

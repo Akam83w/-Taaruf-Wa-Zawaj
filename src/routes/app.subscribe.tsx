@@ -7,12 +7,14 @@ import { supabase } from '@/lib/supabase'
 import { Input } from '@/components/ui/input'
 import { formatIQD } from '@/lib/matching'
 import { QRCodeSVG } from 'qrcode.react'
+import { useLanguage } from '@/lib/i18n'
 
 export const Route = createFileRoute('/app/subscribe')({
   component: Subscribe,
 })
 
 function Subscribe() {
+  const { t, language } = useLanguage()
   const info = useQuery(api.billing.getPaymentInfo)
   const status = useQuery(api.billing.getStatus)
   const createRequest = useMutation(api.billing.createRequest)
@@ -26,7 +28,7 @@ function Subscribe() {
   const [busy, setBusy] = useState(false)
 
   if (info === undefined || status === undefined) {
-    return <p className="text-center text-muted-foreground">جاري التحميل...</p>
+    return <p className="text-center text-muted-foreground">{t('loading')}</p>
   }
   if (!status.ok) {
     return <p className="rounded-xl bg-secondary p-4 text-sm">{status.message}</p>
@@ -42,7 +44,7 @@ function Subscribe() {
     try {
       if (receiptFile) {
         const { data: authData, error: authError } = await supabase.auth.getUser()
-        if (authError || !authData.user) throw new Error('انتهت جلسة الدخول. سجّل دخولك مرة ثانية.')
+        if (authError || !authData.user) throw new Error(t('sessionExpired'))
         const safeName = receiptFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 70)
         receiptPath = `${authData.user.id}/${crypto.randomUUID()}-${safeName}`
         const { error: uploadError } = await supabase.storage.from('payment-receipts').upload(receiptPath, receiptFile, {
@@ -63,7 +65,7 @@ function Subscribe() {
       }
     } catch (error) {
       if (receiptPath) await supabase.storage.from('payment-receipts').remove([receiptPath])
-      setError(error instanceof Error ? error.message : 'صار خطأ. جرّب مرة ثانية.')
+      setError(error instanceof Error ? error.message : t('genericError'))
     } finally {
       setBusy(false)
     }
@@ -72,21 +74,21 @@ function Subscribe() {
   return (
     <section className="space-y-5">
       <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold">الاشتراك</h1>
+        <h1 className="text-2xl font-extrabold">{t('subscriptionHeading')}</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          التسجيل والترشيحات مجانية. المحادثة تحتاج اشتراكاً فعالاً.
+          {t('subscriptionText')}
         </p>
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4">
         {!info.chatRequiresSubscription ? (
-          <p className="font-bold">المحادثة مجانية حالياً.</p>
+          <p className="font-bold">{t('chatFree')}</p>
         ) : status.active && status.expiresAt ? (
           <p className="font-bold">
-            اشتراكك فعّال حتى {new Date(status.expiresAt).toLocaleDateString('ar-IQ')}
+            {t('activeUntil')} {new Date(status.expiresAt).toLocaleDateString(language === 'en' ? 'en-US' : language === 'ku' ? 'ku' : 'ar-IQ')}
           </p>
         ) : (
-          <p className="font-bold">ما عندك اشتراك فعّال.</p>
+          <p className="font-bold">{t('noSubscription')}</p>
         )}
       </div>
 
@@ -111,18 +113,18 @@ function Subscribe() {
           </ul>
 
           <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-            <h2 className="font-bold">الدفع عبر كي كارد</h2>
+            <h2 className="font-bold">{t('payment')}</h2>
 
             {!paymentReady ? (
               <p className="rounded-xl bg-secondary p-3 text-sm leading-relaxed text-secondary-foreground">
-                الدفع عبر كي كارد قيد التجهيز وسيتفعّل قريباً. ما تحتاج تدفع الآن.
+                {t('paymentSoon')}
               </p>
             ) : (
               <>
                 <div className="space-y-3 text-sm leading-relaxed">
                   {info.qiQrUrl && (
                     <div className="flex flex-col items-center gap-3 rounded-xl bg-white p-4">
-                      <p className="font-bold text-slate-900">امسح رمز QR للدفع عبر SuperQi</p>
+                      <p className="font-bold text-slate-900">{t('scanQR')}</p>
                       <QRCodeSVG value={info.qiQrUrl} size={220} level="H" includeMargin />
                       <p className="max-w-full break-all text-center text-xs text-slate-600" dir="ltr">
                         {info.qiQrUrl}
@@ -131,21 +133,21 @@ function Subscribe() {
                   )}
                   {!info.qiQrUrl && info.qiCardNumber && (
                     <p>
-                      حوّل مبلغ الباقة من تطبيق كي كارد إلى البطاقة:{' '}
+                      {t('transferCard')}{' '}
                       <span dir="ltr" className="font-bold">{info.qiCardNumber}</span>
                       {info.qiCardHolder ? ` (باسم ${info.qiCardHolder})` : ''}
                     </p>
                   )}
                   <ol className="list-decimal space-y-1 pr-5">
-                    <li>ادفع قيمة الباقة المحددة أعلاه باستخدام رمز QR.</li>
-                    <li>اكتب اسم صاحب التحويل ورقم العملية بالأسفل.</li>
-                    <li>نراجع الطلب ونفعّل اشتراكك بعد التأكد من وصول المبلغ.</li>
+                    <li>{t('payStep1')}</li>
+                    <li>{t('payStep2')}</li>
+                    <li>{t('payStep3')}</li>
                   </ol>
                 </div>
 
                 {status.hasPendingRequest || sent ? (
                   <p role="status" className="rounded-xl bg-secondary p-3 text-sm font-medium text-secondary-foreground">
-                    طلبك قيد المراجعة. سيتفعّل اشتراكك بعد التأكد من التحويل.
+                    {t('pending')}
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -153,17 +155,17 @@ function Subscribe() {
                       value={payerName}
                       maxLength={60}
                       onChange={(e) => setPayerName(e.target.value)}
-                      placeholder="اسم صاحب التحويل"
+                      placeholder={t('payer')}
                     />
                     <Input
                       value={reference}
                       maxLength={60}
                       dir="ltr"
                       onChange={(e) => setReference(e.target.value)}
-                      placeholder="رقم العملية في إيصال SuperQi"
+                      placeholder={t('transaction')}
                     />
                     <label className="block space-y-2 text-sm">
-                      <span className="font-medium">صورة وصل التحويل أو ملف PDF (اختياري)</span>
+                      <span className="font-medium">{t('receipt')}</span>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -172,7 +174,7 @@ function Subscribe() {
                           const file = e.currentTarget.files?.[0] ?? null
                           if (file && file.size > 5 * 1024 * 1024) {
                             setReceiptFile(null)
-                            setError('حجم الوصل يجب ألا يتجاوز 5 ميغابايت.')
+                            setError(t('receiptSize'))
                           } else {
                             setError(null)
                             setReceiptFile(file)
@@ -189,7 +191,7 @@ function Subscribe() {
                       </p>
                     )}
                     <Button className="w-full" size="lg" disabled={busy} onClick={() => void submit()}>
-                      {busy ? 'جاري الإرسال...' : 'أرسلت المبلغ، أرسل الطلب'}
+                      {busy ? t('sending') : t('submitPayment')}
                     </Button>
                   </div>
                 )}

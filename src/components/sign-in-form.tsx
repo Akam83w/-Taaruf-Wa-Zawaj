@@ -19,6 +19,7 @@ function getAuthErrorMessage(error: unknown, mode: AuthMode) {
   if (code === 'TERMS_REQUIRED') return 'لازم توافق على شروط الاستخدام وسياسة الخصوصية.'
   if (code === 'PASSWORD_REQUIRED') return 'اكتب كلمة المرور.'
   if (code === 'CAPTCHA_REQUIRED') return 'أكمل اختبار الحماية أولاً.'
+  if (code === 'CAPTCHA_NOT_CONFIGURED') return 'التسجيل متوقف مؤقتاً حتى تفعيل حماية البوتات.'
   if (code === 'BOT_DETECTED' || code === 'TOO_FAST') return 'تعذر إكمال الطلب. حاول مرة ثانية.'
   return mode === 'register'
     ? 'ما كدرنا ننشئ الحساب. تأكد من البيانات وجرّب مرة ثانية.'
@@ -73,6 +74,7 @@ export function SignInForm() {
     try {
       if (String(formData.get('website') ?? '').trim()) throw new Error('BOT_DETECTED')
       if (Date.now() - startedAt.current < 2500) throw new Error('TOO_FAST')
+      if (mode === 'register' && !siteKey) throw new Error('CAPTCHA_NOT_CONFIGURED')
       if (siteKey && !captchaToken) throw new Error('CAPTCHA_REQUIRED')
       if (mode === 'register') {
         const result = await signUp(formData, captchaToken || undefined)
@@ -151,6 +153,7 @@ export function SignInForm() {
             <Input id="auth-password" name="password" type="password" dir="ltr" placeholder={t('passwordHint')} minLength={8} required disabled={isLoading} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
           </div>}
           {siteKey && <div ref={captchaRef} className="flex justify-center" />}
+          {mode === 'register' && !siteKey && <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800">التسجيل الجديد متوقف لحين إعداد Cloudflare Turnstile وتفعيل CAPTCHA في Supabase.</p>}
           {mode === 'register' && <label className="flex items-start gap-2 text-xs leading-relaxed">
             <input type="checkbox" name="termsAccepted" value="true" required className="mt-1" />
             <span>أوافق على <Link to="/terms" className="text-primary underline">شروط الاستخدام</Link> و<Link to="/privacy" className="text-primary underline">سياسة الخصوصية</Link>.</span>

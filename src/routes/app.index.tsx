@@ -11,7 +11,7 @@ import type { Goal } from '@/lib/matching'
 export const Route = createFileRoute('/app/')({ component: Discover })
 
 interface MatchView {
-  userId: Id<'users'>; name: string; age: number; city: string; education: string; job: string;
+  userId: Id<'users'>; name: string; age: number; city: string; governorate: string; education: string; job: string;
   goal: Goal; goalHidden?: boolean; interests: string[]; bio: string; avatarUrl?: string | null;
   score: number; reasons: string[]
 }
@@ -35,9 +35,9 @@ function Discover() {
     if (!result?.ok) return []
     const q = search.trim().toLocaleLowerCase()
     return (result.matches as MatchView[]).filter((m) =>
-      !processedIds.has(m.userId) && (city === 'الكل' || m.city === city) &&
+      !processedIds.has(m.userId) && (city === 'الكل' || m.governorate === city) &&
       m.age >= Number(minAge || 18) && m.age <= Number(maxAge || 70) &&
-      (!q || m.name.toLocaleLowerCase().includes(q) || m.city.toLocaleLowerCase().includes(q))
+      (!q || m.name.toLocaleLowerCase().includes(q))
     )
   }, [result, processedIds, search, city, minAge, maxAge])
 
@@ -76,10 +76,10 @@ function Discover() {
         <div className="flex items-center justify-between"><h2 className="font-extrabold">{t('filters')}</h2><button type="button" className="text-xs font-bold text-primary" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70') }}>{t('clearFilters')}</button></div>
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('searchPlaceholder')} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
         <div className="grid grid-cols-3 gap-2">
-          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('city')}</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">{t('allCities')}</option>{CITIES.map((item) => <option key={item} value={item}>{translateOption(item, language)}</option>)}</select></label>
+          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('governorate')}</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">{t('allCities')}</option>{CITIES.map((item) => <option key={item} value={item}>{translateOption(item, language)}</option>)}</select></label>
           <label className="space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('minAge')}</span><input type="number" min="18" max="70" value={minAge} onChange={(e) => setMinAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
           <label className="col-span-2 space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('maxAge')}</span><input type="number" min="18" max="70" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
-        </div><p className="text-xs text-muted-foreground">{t('matchingHint')}</p>
+        </div><div className="space-y-1"><p className="text-xs text-muted-foreground">{t('matchingHint')}</p><p className="text-xs font-semibold text-primary">{t('swipeHint')}</p></div>
       </div>
       {notice && <p role="status" className={notice.tone === 'success' ? 'rounded-xl bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive'}>{notice.text}</p>}
       <div className="flex items-center justify-between"><h2 className="font-extrabold">{t('suggestions')}</h2><span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{visible.length} {t('profile')}</span></div>

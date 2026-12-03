@@ -412,17 +412,12 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
 
 async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
   if (path === 'identity.review') {
-    const user = await currentUser()
-    const { data: me, error: meError } = await supabase.from('users').select('role,status').eq('id', user.id).maybeSingle()
-    if (meError) throw meError
-    if (me?.role !== 'admin' || me.status !== 'active') return fail('FORBIDDEN', 'هذه الصفحة للمشرف فقط.')
     if (!['approved', 'rejected'].includes(args.status)) return fail('BAD_STATUS', 'حالة المراجعة غير صحيحة.')
-    const { data: verification, error: verificationError } = await supabase.from('identity_verifications')
-      .update({ status: args.status, admin_note: String(args.note || '').slice(0, 500), reviewed_by: user.id, reviewed_at: new Date().toISOString() })
-      .eq('id', args.verificationId).eq('status', 'pending').select('user_id').single()
-    if (verificationError) throw verificationError
-    const { error: profileError } = await supabase.rpc('admin_set_profile_verified', { target_user: verification.user_id, verified: args.status === 'approved' })
-    if (profileError) throw profileError
+    const { data, error } = await supabase.functions.invoke('review-identity', {
+      body: { verificationId: args.verificationId, status: args.status, note: args.note },
+    })
+    if (error) throw error
+    if (!data?.ok) return fail('REVIEW_FAILED', 'تعذر إكمال مراجعة الهوية.')
     return ok()
   }
   if (path === 'profiles.upsertMine') {

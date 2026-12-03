@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLanguage } from '@/lib/i18n'
 import { useMutation } from '@/lib/supabase-react'
 import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
@@ -148,6 +149,7 @@ export function ProfileForm({
   submitLabel: string
   onSaved?: () => void
 }) {
+  const { t } = useLanguage()
   const upsert = useMutation(api.profiles.upsertMine)
   const [form, setForm] = useState<FormState>(() => initialState(initial))
   const [error, setError] = useState<string | null>(null)
@@ -171,10 +173,10 @@ export function ProfileForm({
   }
 
   async function submit() {
-    if (!form.gender) return setError('اختر الجنس.')
-    if (!form.goal) return setError('اختر هدفك: زواج أو تعارف.')
-    if (!form.city) return setError('اختر مدينتك.')
-    if (!form.education) return setError('اختر المستوى الدراسي.')
+    if (!form.gender) return setError(t('chooseGender'))
+    if (!form.goal) return setError(t('chooseGoal'))
+    if (!form.city) return setError(t('chooseCity'))
+    if (!form.education) return setError(t('chooseEducation'))
 
     setError(null)
     setSaving(true)
@@ -214,20 +216,20 @@ export function ProfileForm({
 
   return (
     <section className="space-y-5">
-      <h2 className="text-2xl font-extrabold">عنك</h2>
+      <h2 className="text-2xl font-extrabold">{t('aboutYou')}</h2>
 
-      <Field label="الاسم الأول">
+      <Field label={t('firstName')}>
         <Input
           value={form.name}
           maxLength={30}
           onChange={(e) => update('name', e.target.value)}
-          placeholder="مثال: أحمد"
+          placeholder="Ahmed"
         />
       </Field>
 
       <div className="space-y-1.5">
         <span className="text-sm font-medium">
-          الجنس {genderLocked && <span className="text-muted-foreground">(ما يتغير بعد التسجيل)</span>}
+          {t('gender')} {genderLocked && <span className="text-muted-foreground">({t('cannotChange')})</span>}
         </span>
         <div className="flex gap-2">
           {(Object.keys(GENDER_LABEL) as Gender[]).map((g) => (
@@ -237,13 +239,13 @@ export function ProfileForm({
               selected={form.gender === g}
               onClick={() => update('gender', g)}
             >
-              {GENDER_LABEL[g]}
+              {g === 'male' ? t('male') : t('female')}
             </Chip>
           ))}
         </div>
       </div>
 
-      <Field label="العمر">
+      <Field label={t('age')}>
         <Input
           type="number"
           inputMode="numeric"
@@ -253,13 +255,13 @@ export function ProfileForm({
         />
       </Field>
 
-      <Field label="المدينة">
+      <Field label={t('governorate') + ' / ' + t('city')}>
         <select
           className={selectClass}
           value={form.city}
           onChange={(e) => update('city', e.target.value)}
         >
-          <option value="">اختر</option>
+          <option value="">{t('choose')}</option>
           {CITIES.map((c) => (
             <option key={c} value={c}>
               {c}
@@ -268,7 +270,7 @@ export function ProfileForm({
         </select>
       </Field>
 
-      <Field label="المستوى الدراسي">
+      <Field label={t('education')}>
         <select
           className={selectClass}
           value={form.education}
@@ -283,7 +285,7 @@ export function ProfileForm({
         </select>
       </Field>
 
-      <Field label="العمل">
+      <Field label={t('job')}>
         <Input
           value={form.job}
           maxLength={40}
@@ -293,18 +295,18 @@ export function ProfileForm({
       </Field>
 
       <div className="space-y-1.5">
-        <span className="text-sm font-medium">شنو تدور؟</span>
+        <span className="text-sm font-medium">{t('whatLookingFor')}</span>
         <div className="flex gap-2">
           {(Object.keys(GOAL_LABEL) as Goal[]).map((g) => (
             <Chip key={g} selected={form.goal === g} onClick={() => update('goal', g)}>
-              {GOAL_LABEL[g]}
+              {g === 'marriage' ? t('marriage') : t('acquaintance')}
             </Chip>
           ))}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-sm font-medium">اهتماماتك</span>
+        <span className="text-sm font-medium">{t('interests')}</span>
         <div className="flex flex-wrap gap-2">
           {INTERESTS.map((i) => (
             <Chip key={i} selected={form.interests.includes(i)} onClick={() => toggleInterest(i)}>
@@ -315,8 +317,8 @@ export function ProfileForm({
       </div>
 
       <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-        <h3 className="font-bold">خصوصية معلوماتي</h3>
-        <p className="text-xs leading-relaxed text-muted-foreground">فعّل فقط المعلومات التي تسمح للآخرين برؤيتها في ملفك. كل الخيارات مخفية افتراضياً.</p>
+        <h3 className="font-bold">{t('privacy')}</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t('privacyHint')}</p>
         {([
           ['showInterests', 'الاهتمامات'],
           ['showBio', 'النبذة عني'],
@@ -327,27 +329,27 @@ export function ProfileForm({
           <label key={key} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-3 text-sm">
             <span className="font-medium">{label}</span>
             <span className="flex items-center gap-2">
-              <span className={form[key] ? 'text-emerald-600' : 'text-muted-foreground'}>{form[key] ? 'ظهور للعام' : 'أنا فقط'}</span>
+              <span className={form[key] ? 'text-emerald-600' : 'text-muted-foreground'}>{form[key] ? t('public') : t('private')}</span>
               <input type="checkbox" aria-label={`إظهار ${label} للعام`} className="size-5 accent-primary" checked={form[key]} onChange={(e) => update(key, e.target.checked)} />
             </span>
           </label>
         ))}
       </div>
 
-      <Field label="نبذة عنك (اختياري)">
+      <Field label={t('bio')}>
         <textarea
           className="min-h-24 w-full rounded-md border border-input bg-background p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           maxLength={300}
           value={form.bio}
           onChange={(e) => update('bio', e.target.value)}
-          placeholder="اكتب بسطرين شخصيتك وشنو تدور بالشريك. لا تكتب رقم هاتفك أو عنوانك."
+          placeholder={t('bioPlaceholder')}
         />
       </Field>
 
-      <h2 className="pt-2 text-2xl font-extrabold">الشخص المطلوب</h2>
+      <h2 className="pt-2 text-2xl font-extrabold">{t('desiredPartner')}</h2>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="من عمر">
+        <Field label={t('ageFrom')}>
           <Input
             type="number"
             inputMode="numeric"
@@ -355,7 +357,7 @@ export function ProfileForm({
             onChange={(e) => update('minAge', e.target.value)}
           />
         </Field>
-        <Field label="إلى عمر">
+        <Field label={t('ageTo')}>
           <Input
             type="number"
             inputMode="numeric"
@@ -372,7 +374,7 @@ export function ProfileForm({
           checked={form.sameCityOnly}
           onChange={(e) => update('sameCityOnly', e.target.checked)}
         />
-        <span className="text-sm font-medium">أريد من نفس مدينتي فقط</span>
+        <span className="text-sm font-medium">{t('sameCity')}</span>
       </label>
 
       <label className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
@@ -383,7 +385,7 @@ export function ProfileForm({
           onChange={(e) => update('confirmed', e.target.checked)}
         />
         <span className="text-sm leading-relaxed">
-          أؤكد أني أقيم في العراق وعمري 18 سنة فأكثر، وأن معلوماتي صحيحة.
+          {t('confirm')}
         </span>
       </label>
 
@@ -394,12 +396,12 @@ export function ProfileForm({
       )}
       {saved && (
         <p role="status" className="rounded-xl bg-secondary p-3 text-sm font-medium text-secondary-foreground">
-          تم الحفظ.
+          {t('saved')}
         </p>
       )}
 
       <Button size="lg" className="w-full text-base" disabled={saving} onClick={() => void submit()}>
-        {saving ? 'جاري الحفظ...' : submitLabel}
+        {saving ? t('saving') : submitLabel}
       </Button>
     </section>
   )

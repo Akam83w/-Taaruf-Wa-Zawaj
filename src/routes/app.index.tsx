@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@/lib/supabase-react'
 import { api } from '@/lib/api-ref'
@@ -40,6 +40,23 @@ function Discover() {
       (!q || m.name.toLocaleLowerCase().includes(q))
     )
   }, [result, processedIds, search, city, minAge, maxAge])
+
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+
+  function handleCardPointerDown(event: PointerEvent<HTMLElement>) {
+    swipeStart.current = { x: event.clientX, y: event.clientY }
+  }
+
+  function handleCardPointerUp(event: PointerEvent<HTMLElement>, person: MatchView) {
+    const startPoint = swipeStart.current
+    swipeStart.current = null
+    if (!startPoint || busyId === person.userId) return
+    const dx = event.clientX - startPoint.x
+    const dy = event.clientY - startPoint.y
+    if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      void choose(person, dx > 0 ? 'like' : 'pass')
+    }
+  }
 
   async function choose(person: MatchView, action: 'like' | 'pass') {
     setBusyId(person.userId); setNotice(null)
@@ -84,7 +101,7 @@ function Discover() {
       {notice && <p role="status" className={notice.tone === 'success' ? 'rounded-xl bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive'}>{notice.text}</p>}
       <div className="flex items-center justify-between"><h2 className="font-extrabold">{t('suggestions')}</h2><span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{visible.length} {t('profile')}</span></div>
       {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-3xl">♡</div><h3 className="mt-4 font-extrabold">{result.matches.length === 0 ? t('noProfiles') : t('noFilterResults')}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{result.matches.length === 0 ? t('noProfilesText') : t('noResultsText')}</p><Button variant="outline" className="mt-4" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70'); setProcessedIds(new Set()) }}>{t('resetSearch')}</Button></div> :
-        <div className="space-y-4">{visible.map((m) => <article key={m.userId} className="overflow-hidden rounded-[26px] border border-border bg-card shadow-sm">
+        <div className="space-y-4">{visible.map((m) => <article key={m.userId} onPointerDown={handleCardPointerDown} onPointerUp={(event) => handleCardPointerUp(event, m)} onPointerCancel={() => { swipeStart.current = null }} className="touch-pan-y overflow-hidden rounded-[26px] border border-border bg-card shadow-sm">
           <div className="relative h-64 overflow-hidden bg-gradient-to-br from-[#f1dce4] via-[#ead5dc] to-[#d5e7e2]">
             {m.avatarUrl ? <img src={m.avatarUrl} alt={'صورة ' + m.name} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_35%,#fff8fb_0%,#ead5df_45%,#c8ded8_100%)]"><div className="grid size-32 place-items-center rounded-full border-4 border-white/80 bg-white/60 text-6xl font-extrabold text-[#8e3158] shadow-xl">{m.name.charAt(0)}</div></div>}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-16 text-white"><div className="flex items-end justify-between gap-3"><div><h3 className="text-2xl font-extrabold">{m.name}، {m.age}</h3><p className="mt-1 text-sm text-white/90">{translateOption(m.city, language)}{m.job !== 'غير معروض' ? ' · ' + m.job : ''}</p></div><span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-extrabold backdrop-blur">{m.score}% {t('compatibility')}</span></div></div>

@@ -40,10 +40,6 @@ const CITY_GOVERNORATES: Record<string, string> = {
 function cityToGovernorate(value?: string | null) {
   return CITY_GOVERNORATES[value || ''] || ''
 }
-const asDate = (age: number) => {
-  const year = new Date().getFullYear() - age
-  return `${year}-01-01`
-}
 const ageFromDate = (birthDate: string) => {
   const d = new Date(`${birthDate}T00:00:00`)
   const now = new Date()
@@ -76,6 +72,7 @@ async function mapProfile(row: any, own = false) {
     name: row.display_name,
     gender: row.gender,
     age: ageFromDate(row.birth_date),
+    birthDate: row.birth_date,
     city: row.city || 'مدينة عراقية أخرى',
     governorate: cityToGovernorate(row.city),
     education: EDUCATION_FROM_DB[row.education] || 'غير محدد',
@@ -86,6 +83,7 @@ async function mapProfile(row: any, own = false) {
     minAge: row.min_age ?? 20,
     maxAge: row.max_age ?? 40,
     sameCityOnly: row.same_city_only ?? false,
+    verified: row.is_verified === true,
     showInterests: row.show_interests === true,
     showBio: row.show_bio === true,
     showJob: row.show_job === true,
@@ -156,6 +154,31 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const row = await profileRow(user.id)
     return row ? mapProfile(row, true) : null
   }
+  if (path === 'identity.getMine') {
+    const user = await currentUser()
+    const { data, error } = await supabase.from('identity_verifications')
+      .select('id,document_type,status,admin_note,created_at,reviewed_at')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (error) throw error
+    return data
+  }
+  if (path === 'admin.listIdentityVerifications') {
+    const user = await currentUser()
+    const { data: me, error: meError } = await supabase.from('users').select('role,status').eq('id', user.id).maybeSingle()
+    if (meError) throw meError
+    if (me?.role !== 'admin' || me.status !== 'active') return fail('FORBIDDEN', 'هذه الصفحة للمشرف فقط.')
+    const { data, error } = await supabase.from('identity_verifications').select('*')
+      .eq('status', 'pending').order('created_at', { ascending: true }).limit(50)
+    if (error) throw error
+    return ok({ items: await Promise.all((data || []).map(async (v: any) => {
+      const [front, back] = await Promise.all([
+        supabase.storage.from('verification-documents').createSignedUrl(v.front_path, 600),
+        v.back_path ? supabase.storage.from('verification-documents').createSignedUrl(v.back_path, 600) : Promise.resolve({ data: null, error: null }),
+      ])
+      const { data: p } = await supabase.from('profiles').select('display_name').eq('user_id', v.user_id).maybeSingle()
+      return { id: v.id, userId: v.user_id, name: p?.display_name || 'عضو', documentType: v.document_type, frontUrl: front.data?.signedUrl || null, backUrl: back.data?.signedUrl || null, createdAt: v.created_at }
+    })) })
+  }
   if (path === 'profiles.discover') {
     const user = await currentUser()
     const mineRow = await profileRow(user.id)
@@ -176,8 +199,11 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const matches = candidates.flatMap((candidate: any) => {
       const result = scoreMatch(mine, candidate)
       if (!result || candidate.suspended) return []
+      // Apply the current member's saved partner preferences before ranking.
+      if (candidate.age < mine.minAge || candidate.age > mine.maxAge) return []
+      if (mine.sameCityOnly && candidate.city !== mine.city) return []
       return [{
-        userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city, governorate: candidate.governorate,
+        userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city, governorate: candidate.governorate, verified: candidate.verified,
         avatarUrl: candidate.avatarUrl,
         education: candidate.showEducation ? candidate.education : 'غير معروض',
         job: candidate.showJob ? candidate.job : 'غير معروض',
@@ -298,11 +324,11 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (unlocked.error) throw unlocked.error
     if (!unlocked.data) return fail('SUBSCRIPTION_REQUIRED', 'انتهى اشتراك صاحب بدء المحادثة، لذلك توقفت المحادثة للطرفين. جدّد الاشتراك لبدء محادثات جديدة.')
     const { data: messages, error: messageError } = await supabase.from('app_messages').select('*')
-      .eq('conversation_id', c.id).order('created_at', { ascending: true }).limit(200)
+      .eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(200)
     if (messageError) throw messageError
     return ok({
       otherUserId, otherName: c.user_low === user.id ? c.name_high : c.name_low,
-      messages: (messages || []).map((m: any) => ({
+      messages: (messages || []).reverse().map((m: any) => ({
         id: m.id, mine: m.sender_id === user.id, text: m.body, at: new Date(m.created_at).getTime(),
       })),
     })
@@ -385,19 +411,35 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
 }
 
 async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
+  if (path === 'identity.review') {
+    if (!['approved', 'rejected'].includes(args.status)) return fail('BAD_STATUS', 'حالة المراجعة غير صحيحة.')
+    const { data, error } = await supabase.functions.invoke('review-identity', {
+      body: { verificationId: args.verificationId, status: args.status, note: args.note },
+    })
+    if (error) throw error
+    if (!data?.ok) return fail('REVIEW_FAILED', 'تعذر إكمال مراجعة الهوية.')
+    return ok()
+  }
   if (path === 'profiles.upsertMine') {
     const user = await currentUser()
     const name = String(args.name ?? '').trim()
-    const age = Number(args.age)
+    const birthDate = String(args.birthDate ?? '')
+    const birth = new Date(`${birthDate}T00:00:00`)
+    const birthParts = birthDate.split('-').map(Number)
+    const exactBirthDate = birthParts.length === 3 && birth.getFullYear() === birthParts[0] && birth.getMonth() + 1 === birthParts[1] && birth.getDate() === birthParts[2]
+    const today = new Date()
+    const todayLocal = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+    let age = today.getFullYear() - birth.getFullYear()
+    if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--
     const bio = String(args.bio ?? '').trim()
     if (!args.confirmed) return fail('NOT_CONFIRMED', 'لازم تؤكد أنك مقيم في العراق وعمرك 18 فأكثر.')
     if (name.length < 1 || name.length > 30) return fail('BAD_NAME', 'الاسم لازم يكون بين 1 و30 حرف.')
-    if (!Number.isInteger(age) || age < 18 || age > 70) return fail('BAD_AGE', 'العمر لازم يكون بين 18 و70.')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || !exactBirthDate || Number.isNaN(birth.getTime()) || birthDate > todayLocal || age < 18 || age > 70) return fail('BAD_AGE', 'أدخل تاريخ ميلاد صحيحاً، ويجب أن يكون عمرك بين 18 و70 سنة.')
     if (bio.length > 300) return fail('BAD_BIO', 'النبذة لازم تكون أقل من 300 حرف.')
     if (!Object.hasOwn(EDUCATION_TO_DB, args.education)) return fail('BAD_EDUCATION', 'اختر المستوى الدراسي من القائمة.')
     if (!Number.isInteger(args.minAge) || !Number.isInteger(args.maxAge) || args.minAge < 18 || args.maxAge < args.minAge || args.maxAge > 80) return fail('BAD_RANGE', 'نطاق العمر المطلوب غير صحيح.')
     const { error } = await supabase.from('profiles').upsert({
-      user_id: user.id, display_name: name, gender: args.gender, birth_date: asDate(age),
+      user_id: user.id, display_name: name, gender: args.gender, birth_date: birthDate,
       city: args.city, education: EDUCATION_TO_DB[args.education],
       job_title: String(args.job ?? '').trim() || null,
       relationship_goal: args.goal, about_me: bio, interests: [...new Set(args.interests || [])],

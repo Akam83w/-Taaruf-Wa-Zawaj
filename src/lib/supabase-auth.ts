@@ -11,13 +11,17 @@ export function useAuthActions() {
       if (error) throw error
     },
 
-    signUp: async (formData: FormData) => {
+    signUp: async (formData: FormData, captchaToken?: string) => {
       const email = normalizeEmail(formData.get('email'))
       const password = String(formData.get('password') ?? '')
       if (!email) throw new Error('EMAIL_REQUIRED')
       if (password.length < 8) throw new Error('PASSWORD_TOO_SHORT')
+      if (formData.get('termsAccepted') !== 'true') throw new Error('TERMS_REQUIRED')
 
-      const { data, error } = await supabase.auth.signUp({ email, password })
+      const { data, error } = await supabase.auth.signUp({
+        email, password,
+        options: { captchaToken, data: { terms_accepted_at: new Date().toISOString() } },
+      })
       if (error) {
         if (error.message.toLowerCase().includes('already registered') ||
             error.message.toLowerCase().includes('already been registered') ||
@@ -33,17 +37,18 @@ export function useAuthActions() {
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           throw new Error('EMAIL_ALREADY_REGISTERED')
         }
-        throw new Error('EMAIL_CONFIRMATION_STILL_ENABLED')
+        return { requiresEmailConfirmation: true }
       }
+      return { requiresEmailConfirmation: false }
     },
 
-    signIn: async (formData: FormData) => {
+    signIn: async (formData: FormData, captchaToken?: string) => {
       const email = normalizeEmail(formData.get('email'))
       const password = String(formData.get('password') ?? '')
       if (!email) throw new Error('EMAIL_REQUIRED')
       if (!password) throw new Error('PASSWORD_REQUIRED')
 
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      const { error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } })
       if (error) {
         if (error.message.toLowerCase().includes('invalid login credentials')) {
           throw new Error('INVALID_CREDENTIALS')

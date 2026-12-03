@@ -10,11 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAdminRouteImport } from './routes/app.admin'
 import { Route as AppChatsRouteImport } from './routes/app.chats'
 import { Route as AppBlockedRouteImport } from './routes/app.blocked'
+import { Route as AppVerificationRouteImport } from './routes/app.verification'
 import { Route as AppProfileRouteImport } from './routes/app.profile'
 import { Route as AppSubscribeRouteImport } from './routes/app.subscribe'
 import { Route as AppChatConversationIdRouteImport } from './routes/app.chat.$conversationId'
@@ -24,6 +28,9 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({ id: '/terms', path: '/terms', getParentRoute: () => rootRouteImport } as any)
+const PrivacyRoute = PrivacyRouteImport.update({ id: '/privacy', path: '/privacy', getParentRoute: () => rootRouteImport } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({ id: '/reset-password', path: '/reset-password', getParentRoute: () => rootRouteImport } as any)
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
@@ -49,6 +56,7 @@ const AppBlockedRoute = AppBlockedRouteImport.update({
   path: '/blocked',
   getParentRoute: () => AppRoute,
 } as any)
+const AppVerificationRoute = AppVerificationRouteImport.update({ id: '/verification', path: '/verification', getParentRoute: () => AppRoute } as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -67,10 +75,14 @@ const AppChatConversationIdRoute = AppChatConversationIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/terms': typeof TermsRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/app': typeof AppRouteWithChildren
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
+  '/app/verification': typeof AppVerificationRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -78,9 +90,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/terms': typeof TermsRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
+  '/app/verification': typeof AppVerificationRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app': typeof AppIndexRoute
@@ -89,10 +105,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/terms': typeof TermsRoute
+  '/privacy': typeof PrivacyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/app': typeof AppRouteWithChildren
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
+  '/app/verification': typeof AppVerificationRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -102,10 +122,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/terms'
+    | '/privacy'
+    | '/reset-password'
     | '/app'
     | '/app/admin'
     | '/app/chats'
     | '/app/blocked'
+    | '/app/verification'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'
@@ -113,9 +137,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/terms'
+    | '/privacy'
+    | '/reset-password'
     | '/app/admin'
     | '/app/chats'
     | '/app/blocked'
+    | '/app/verification'
     | '/app/profile'
     | '/app/subscribe'
     | '/app'
@@ -123,10 +151,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/terms'
+    | '/privacy'
+    | '/reset-password'
     | '/app'
     | '/app/admin'
     | '/app/chats'
     | '/app/blocked'
+    | '/app/verification'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'
@@ -135,6 +167,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  TermsRoute: typeof TermsRoute
+  PrivacyRoute: typeof PrivacyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   AppRoute: typeof AppRouteWithChildren
 }
 
@@ -147,6 +182,9 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': { id: '/terms', path: '/terms', fullPath: '/terms', preLoaderRoute: typeof TermsRouteImport, parentRoute: typeof rootRouteImport }
+    '/privacy': { id: '/privacy', path: '/privacy', fullPath: '/privacy', preLoaderRoute: typeof PrivacyRouteImport, parentRoute: typeof rootRouteImport }
+    '/reset-password': { id: '/reset-password', path: '/reset-password', fullPath: '/reset-password', preLoaderRoute: typeof ResetPasswordRouteImport, parentRoute: typeof rootRouteImport }
     '/app': {
       id: '/app'
       path: '/app'
@@ -173,6 +211,13 @@ declare module '@tanstack/react-router' {
       path: '/chats'
       fullPath: '/app/chats'
       preLoaderRoute: typeof AppChatsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/verification': {
+      id: '/app/verification'
+      path: '/verification'
+      fullPath: '/app/verification'
+      preLoaderRoute: typeof AppVerificationRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/blocked': {
@@ -210,6 +255,7 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRoute
   AppChatsRoute: typeof AppChatsRoute
   AppBlockedRoute: typeof AppBlockedRoute
+  AppVerificationRoute: typeof AppVerificationRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSubscribeRoute: typeof AppSubscribeRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -220,6 +266,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRoute,
   AppChatsRoute: AppChatsRoute,
   AppBlockedRoute: AppBlockedRoute,
+  AppVerificationRoute: AppVerificationRoute,
   AppProfileRoute: AppProfileRoute,
   AppSubscribeRoute: AppSubscribeRoute,
   AppIndexRoute: AppIndexRoute,
@@ -230,6 +277,9 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  TermsRoute: TermsRoute,
+  PrivacyRoute: PrivacyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   AppRoute: AppRouteWithChildren,
 }
 export const routeTree = rootRouteImport

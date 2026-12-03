@@ -24,6 +24,8 @@ function ProfilePage() {
   const [section, setSection] = useState<ProfileSection>('home')
   const [avatarLoading, setAvatarLoading] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [accountError, setAccountError] = useState<string | null>(null)
 
   async function uploadAvatar(file?: File) {
     if (!file) return
@@ -97,7 +99,8 @@ function ProfilePage() {
             name: profile.name,
             gender: profile.gender,
             age: profile.age,
-            city: profile.governorate || profile.city,
+            birthDate: profile.birthDate,
+            city: profile.city,
             education: profile.education,
             job: profile.job,
             goal: profile.goal,
@@ -134,6 +137,22 @@ function ProfilePage() {
           <p className="text-xs text-muted-foreground">{t('email')}</p>
           <p dir="ltr" className="mt-1 break-all text-sm font-medium">{user?.email || 'غير متوفر'}</p>
         </div>
+        <a href="/app/verification" className="block rounded-xl border border-border p-3 text-sm font-semibold text-primary underline">التحقق من العمر والهوية</a>
+        <div className="flex gap-4 text-sm"><a href="/terms" className="text-primary underline">شروط الاستخدام</a><a href="/privacy" className="text-primary underline">سياسة الخصوصية</a></div>
+        {accountError && <p role="alert" className="text-sm text-destructive">{accountError}</p>}
+        <Button variant="destructive" className="w-full" disabled={deleting} onClick={async () => {
+          if (!window.confirm('سيؤدي هذا إلى حذف حسابك وملفك ومحادثاتك وبياناتك نهائياً. هل تريد المتابعة؟')) return
+          setDeleting(true); setAccountError(null)
+          try {
+            const { error } = await supabase.functions.invoke('delete-account', { body: {} })
+            if (error) throw error
+            await supabase.auth.signOut({ scope: 'local' })
+            window.location.href = '/'
+          } catch (e) {
+            setAccountError(e instanceof Error ? e.message : 'تعذر حذف الحساب.')
+            setDeleting(false)
+          }
+        }}>{deleting ? 'جارٍ حذف الحساب...' : 'حذف حسابي نهائياً'}</Button>
         <Button variant="outline" className="w-full" onClick={() => void signOut()}>
           {t('logout')}
         </Button>
@@ -166,7 +185,8 @@ function ProfilePage() {
           { label: t('firstName'), value: profile.name, visible: true },
           { label: t('gender'), value: profile.gender === 'male' ? t('male') : t('female'), visible: true },
           { label: t('age'), value: `${profile.age}`, visible: true },
-          { label: t('governorate'), value: translateOption(profile.governorate || profile.city, language), visible: true },
+          { label: 'التحقق من الهوية', value: profile.verified ? 'موثّق' : 'غير موثّق', visible: profile.verified === true },
+          { label: t('city'), value: translateOption(profile.city, language), visible: true },
           { label: t('education'), value: translateOption(profile.education || 'غير محدد', language), visible: profile.showEducation === true },
           { label: t('job'), value: profile.job || 'غير محدد', visible: profile.showJob === true },
           { label: t('goalLabel'), value: profile.goal === 'marriage' ? t('marriage') : t('acquaintance'), visible: profile.showGoal === true },

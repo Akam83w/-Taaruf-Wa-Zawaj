@@ -5,7 +5,7 @@ import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
-  CITIES,
+  IRAQ_CITIES,
   EDUCATION,
   INTERESTS,
 } from '@/lib/matching'
@@ -15,6 +15,7 @@ export interface ProfileInitial {
   name: string
   gender: Gender
   age: number
+  birthDate: string
   city: string
   education: string
   job: string
@@ -34,7 +35,7 @@ export interface ProfileInitial {
 interface FormState {
   name: string
   gender: Gender | ''
-  age: string
+  birthDate: string
   city: string
   education: string
   job: string
@@ -57,7 +58,7 @@ function initialState(p?: ProfileInitial): FormState {
     return {
       name: '',
       gender: '',
-      age: '',
+      birthDate: '',
       city: '',
       education: '',
       job: '',
@@ -78,7 +79,7 @@ function initialState(p?: ProfileInitial): FormState {
   return {
     name: p.name,
     gender: p.gender,
-    age: String(p.age),
+    birthDate: p.birthDate,
     city: p.city,
     education: p.education,
     job: p.job === 'غير محدد' ? '' : p.job,
@@ -182,7 +183,7 @@ export function ProfileForm({
       const result = await upsert({
         name: form.name,
         gender: form.gender,
-        age: Number(form.age),
+        birthDate: form.birthDate,
         city: form.city,
         education: form.education,
         job: form.job,
@@ -243,24 +244,25 @@ export function ProfileForm({
         </div>
       </div>
 
-      <Field label={t('age')}>
+      <Field label={language === 'en' ? 'Date of birth' : language === 'ku' ? 'بەرواری لەدایکبوون' : 'تاريخ الميلاد'}>
         <Input
-          type="number"
-          inputMode="numeric"
-          value={form.age}
-          onChange={(e) => update('age', e.target.value)}
-          placeholder="27"
+          type="date"
+          value={form.birthDate}
+          max={new Date().toISOString().slice(0, 10)}
+          onChange={(e) => update('birthDate', e.target.value)}
+          required
         />
+        <p className="text-xs text-muted-foreground">{language === 'en' ? 'Your exact date is private; only your age is shown.' : language === 'ku' ? 'بەرواری تەواو نهێنییە؛ تەنها تەمەنت پیشان دەدرێت.' : 'تاريخ الميلاد الكامل يبقى خاصاً؛ يظهر عمرك فقط.'}</p>
       </Field>
 
-      <Field label={t('governorate')}>
+      <Field label={t('city')}>
         <select
           className={selectClass}
           value={form.city}
           onChange={(e) => update('city', e.target.value)}
         >
           <option value="">{t('choose')}</option>
-          {CITIES.map((c) => (
+          {IRAQ_CITIES.map((c) => (
             <option key={c} value={c}>
               {translateOption(c, language)}
             </option>

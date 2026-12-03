@@ -7,7 +7,7 @@ import { useLanguage } from '@/lib/i18n'
 
 export const Route = createFileRoute('/app/likes')({ component: LikesPage })
 
-type Person = { userId: string; name: string; age: number; city: string; avatarUrl?: string | null; bio?: string; action: string }
+type Person = { userId: string; name: string; age: number; city: string; avatarUrl?: string | null; bio?: string; action: string; matched?: boolean }
 
 function LikesPage() {
   const { t, language } = useLanguage()
@@ -19,6 +19,17 @@ function LikesPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set())
   const [message, setMessage] = useState<string | null>(null)
+
+  async function openChat(person: Person) {
+    setBusy(person.userId); setMessage(null)
+    try {
+      const chat = await start({ otherUserId: person.userId })
+      if (!chat.ok) throw new Error(chat.message)
+      await navigate({ to: '/app/chat/$conversationId', params: { conversationId: chat.conversationId } })
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذر فتح المحادثة. حاول مرة ثانية.')
+    } finally { setBusy(null) }
+  }
 
   async function accept(person: Person) {
     setBusy(person.userId); setMessage(null)
@@ -66,9 +77,10 @@ function LikesPage() {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-extrabold">{p.name}، {p.age}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{p.city}</p>
-          {tab === 'outgoing' && <p className="mt-1 text-xs font-semibold text-primary">{p.action === 'pass' ? t('passedStatus') : t('waiting')}</p>}
+          {tab === 'outgoing' && <p className="mt-1 text-xs font-semibold text-primary">{p.action === 'pass' ? t('passedStatus') : p.matched ? 'إعجاب متبادل' : t('waiting')}</p>}
         </div>
         {tab === 'incoming' && <Button size="sm" className="shrink-0 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busy === p.userId} onClick={() => void accept(p)}>{busy === p.userId ? '…' : t('like')}</Button>}
+        {tab === 'outgoing' && p.matched && <Button size="sm" className="shrink-0 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busy === p.userId} onClick={() => void openChat(p)}>{busy === p.userId ? '…' : 'فتح المحادثة'}</Button>}
       </article>)}
     </div>}
   </section>

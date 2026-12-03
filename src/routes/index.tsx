@@ -2,6 +2,8 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { canonicalUrl } from '../lib/canonical-url'
 import siteMetadata from '../metadata.json'
 import { Button } from '@/components/ui/button'
+import { useLanguage } from '@/lib/i18n'
+import { LanguageSwitcher } from '@/components/language-switcher'
 
 const homepageMeta = siteMetadata['/']
 
@@ -27,7 +29,7 @@ const steps = [
   { title: 'ابدأ المحادثة', text: 'المحادثة بالاشتراك، وتدفع عبر كي كارد.' },
 ]
 
-function Landing() {
+function Landing() {\n  const { t } = useLanguage()
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
@@ -42,39 +44,39 @@ function Landing() {
       <main className="mx-auto max-w-xl space-y-8 px-4 py-8">
         <section className="space-y-4 text-center">
           <h1 className="text-3xl font-extrabold leading-snug">
-            تعارف وزواج بجدية، داخل العراق
+            {t('homeHero')}
           </h1>
           <p className="text-base leading-relaxed text-muted-foreground">
-            ترشيحات حسب العمر والمدينة والاهتمامات، ومحادثة تحت إدارتك مع حظر وإبلاغ لحمايتك.
+            {t('homeText')}
           </p>
           <Button asChild size="lg" className="w-full text-base">
-            <Link to="/app">ابدأ مجاناً</Link>
+            <Link to="/app">{t('startFree')}</Link>
           </Button>
         </section>
 
         <ol className="space-y-3">
-          {steps.map((s, i) => (
+          {stepKeys.map(([titleKey, textKey], i) => (
             <li
-              key={s.title}
+              key={titleKey}
               className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                 {i + 1}
               </span>
               <div>
-                <p className="font-bold">{s.title}</p>
-                <p className="text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+                <p className="font-bold">{t(titleKey)}</p>
+                <p className="text-sm leading-relaxed text-muted-foreground">{t(textKey)}</p>
               </div>
             </li>
           ))}
         </ol>
 
         <section className="space-y-2 rounded-xl bg-secondary p-4 text-sm leading-relaxed text-secondary-foreground">
-          <p className="font-bold">شروط أساسية</p>
+          <p className="font-bold">{t('rules')}</p>
           <ul className="list-disc space-y-1 pr-5">
-            <li>الخدمة للمقيمين في العراق فقط، وللأعمار 18 سنة فأكثر.</li>
-            <li>أي حساب مخالف أو مسيء يُوقف.</li>
-            <li>لا تشارك رقم هاتفك أو مالك مع أحد قبل ما تتأكد منه.</li>
+            <li>{t('rule1')}</li>
+            <li>{t('rule2')}</li>
+            <li>{t('rule3')}</li>
           </ul>
         </section>
       </main>

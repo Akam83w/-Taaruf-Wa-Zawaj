@@ -253,7 +253,7 @@ export function ProfileForm({
         />
       </Field>
 
-      <Field label={t('governorate') + ' / ' + t('city')}>
+      <Field label={t('governorate')}>
         <select
           className={selectClass}
           value={form.city}

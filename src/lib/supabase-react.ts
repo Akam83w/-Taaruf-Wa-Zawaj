@@ -147,6 +147,28 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     }).sort((a: any, b: any) => b.score - a.score).slice(0, 50)
     return ok({ matches })
   }
+  if (path === 'likes.list') {
+    const user = await currentUser()
+    const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }] = await Promise.all([
+      supabase.from('likes').select('from_user,action,created_at').eq('to_user', user.id).in('action', ['like', 'super_like']).order('created_at', { ascending: false }).limit(100),
+      supabase.from('likes').select('to_user,action,created_at').eq('from_user', user.id).order('created_at', { ascending: false }).limit(100),
+    ])
+    if (incomingError) throw incomingError
+    if (outgoingError) throw outgoingError
+    const incomingItems = await Promise.all((incoming || []).map(async (item: any) => {
+      const row = await profileRow(item.from_user)
+      if (!row) return null
+      const p = await mapProfile(row)
+      return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, bio: p.showBio ? p.bio : '', action: item.action, at: item.created_at }
+    }))
+    const outgoingItems = await Promise.all((outgoing || []).map(async (item: any) => {
+      const row = await profileRow(item.to_user)
+      if (!row) return null
+      const p = await mapProfile(row)
+      return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, action: item.action, at: item.created_at }
+    }))
+    return ok({ incoming: incomingItems.filter(Boolean), outgoing: outgoingItems.filter(Boolean) })
+  }
   if (path === 'billing.getPaymentInfo') {
     const { data, error } = await supabase.from('subscription_plans').select('id,name,price_iqd,duration_days')
       .eq('is_active', true).in('id', [2, 3]).order('duration_days')

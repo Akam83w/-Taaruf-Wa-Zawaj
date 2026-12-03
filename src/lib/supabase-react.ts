@@ -103,15 +103,15 @@ function scoreMatch(me: any, other: any) {
     score += 40
     reasons.push('من نفس المحافظة')
   }
-  const myWork = workCategory(me.job)
-  const theirWork = workCategory(other.job)
+  const myWork = me.showJob && other.showJob ? workCategory(me.job) : ''
+  const theirWork = me.showJob && other.showJob ? workCategory(other.job) : ''
   if (myWork && theirWork && myWork === theirWork) {
     score += 30
     reasons.push(myWork === 'student' ? 'كلاكما طالبان' : myWork === 'working' ? 'نفس فئة العمل' : 'نفس الحالة المهنية')
   }
   const educationOrder = ['ابتدائية', 'متوسطة', 'إعدادية', 'دبلوم', 'بكالوريوس', 'دراسات عليا']
-  const mine = educationOrder.indexOf(me.education)
-  const theirs = educationOrder.indexOf(other.education)
+  const mine = me.showEducation ? educationOrder.indexOf(me.education) : -1
+  const theirs = other.showEducation ? educationOrder.indexOf(other.education) : -1
   if (mine >= 0 && theirs >= 0) {
     const distance = Math.abs(mine - theirs)
     if (distance === 0) {

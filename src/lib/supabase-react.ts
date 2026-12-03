@@ -157,6 +157,31 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const row = await profileRow(user.id)
     return row ? mapProfile(row, true) : null
   }
+  if (path === 'identity.getMine') {
+    const user = await currentUser()
+    const { data, error } = await supabase.from('identity_verifications')
+      .select('id,document_type,status,admin_note,created_at,reviewed_at')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (error) throw error
+    return data
+  }
+  if (path === 'admin.listIdentityVerifications') {
+    const user = await currentUser()
+    const { data: me, error: meError } = await supabase.from('users').select('role,status').eq('id', user.id).maybeSingle()
+    if (meError) throw meError
+    if (me?.role !== 'admin' || me.status !== 'active') return fail('FORBIDDEN', 'هذه الصفحة للمشرف فقط.')
+    const { data, error } = await supabase.from('identity_verifications').select('*')
+      .eq('status', 'pending').order('created_at', { ascending: true }).limit(50)
+    if (error) throw error
+    return ok({ items: await Promise.all((data || []).map(async (v: any) => {
+      const [front, back] = await Promise.all([
+        supabase.storage.from('verification-documents').createSignedUrl(v.front_path, 600),
+        v.back_path ? supabase.storage.from('verification-documents').createSignedUrl(v.back_path, 600) : Promise.resolve({ data: null, error: null }),
+      ])
+      const { data: p } = await supabase.from('profiles').select('display_name').eq('user_id', v.user_id).maybeSingle()
+      return { id: v.id, userId: v.user_id, name: p?.display_name || 'عضو', documentType: v.document_type, frontUrl: front.data?.signedUrl || null, backUrl: back.data?.signedUrl || null, createdAt: v.created_at }
+    })) })
+  }
   if (path === 'profiles.discover') {
     const user = await currentUser()
     const mineRow = await profileRow(user.id)
@@ -389,6 +414,20 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
 }
 
 async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
+  if (path === 'identity.review') {
+    const user = await currentUser()
+    const { data: me, error: meError } = await supabase.from('users').select('role,status').eq('id', user.id).maybeSingle()
+    if (meError) throw meError
+    if (me?.role !== 'admin' || me.status !== 'active') return fail('FORBIDDEN', 'هذه الصفحة للمشرف فقط.')
+    if (!['approved', 'rejected'].includes(args.status)) return fail('BAD_STATUS', 'حالة المراجعة غير صحيحة.')
+    const { data: verification, error: verificationError } = await supabase.from('identity_verifications')
+      .update({ status: args.status, admin_note: String(args.note || '').slice(0, 500), reviewed_by: user.id, reviewed_at: new Date().toISOString() })
+      .eq('id', args.verificationId).eq('status', 'pending').select('user_id').single()
+    if (verificationError) throw verificationError
+    const { error: profileError } = await supabase.from('profiles').update({ is_verified: args.status === 'approved' }).eq('user_id', verification.user_id)
+    if (profileError) throw profileError
+    return ok()
+  }
   if (path === 'profiles.upsertMine') {
     const user = await currentUser()
     const name = String(args.name ?? '').trim()

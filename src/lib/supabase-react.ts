@@ -191,22 +191,25 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
   }
   if (path === 'likes.list') {
     const user = await currentUser()
-    const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }, { data: matches, error: matchesError }] = await Promise.all([
+    const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }, { data: matches, error: matchesError }, { data: blockRows, error: blockError }] = await Promise.all([
       supabase.from('likes').select('from_user,action,created_at').eq('to_user', user.id).in('action', ['like', 'super_like']).order('created_at', { ascending: false }).limit(100),
       supabase.from('likes').select('to_user,action,created_at').eq('from_user', user.id).order('created_at', { ascending: false }).limit(100),
       supabase.from('matches').select('user_a,user_b').eq('is_active', true).or(`user_a.eq.${user.id},user_b.eq.${user.id}`),
+      supabase.from('blocks').select('blocker_id,blocked_id').or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`),
     ])
     if (incomingError) throw incomingError
     if (outgoingError) throw outgoingError
     if (matchesError) throw matchesError
+    if (blockError) throw blockError
+    const blockedUsers = new Set((blockRows || []).map((b: any) => b.blocker_id === user.id ? b.blocked_id : b.blocker_id))
     const matchedUsers = new Set((matches || []).map((m: any) => m.user_a === user.id ? m.user_b : m.user_a))
-    const incomingItems = await Promise.all((incoming || []).map(async (item: any) => {
+    const incomingItems = await Promise.all((incoming || []).filter((item: any) => !blockedUsers.has(item.from_user)).map(async (item: any) => {
       const row = await profileRow(item.from_user)
       if (!row) return null
       const p = await mapProfile(row)
       return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, bio: p.showBio ? p.bio : '', action: item.action, at: item.created_at }
     }))
-    const outgoingItems = await Promise.all((outgoing || []).map(async (item: any) => {
+    const outgoingItems = await Promise.all((outgoing || []).filter((item: any) => !blockedUsers.has(item.to_user)).map(async (item: any) => {
       const row = await profileRow(item.to_user)
       if (!row) return null
       const p = await mapProfile(row)
@@ -219,16 +222,22 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const { data: rows, error } = await supabase.from('blocks').select('blocker_id,blocked_id,created_at')
       .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`).order('created_at', { ascending: false })
     if (error) throw error
-    const items = await Promise.all((rows || []).map(async (b: any) => {
-      const blockedByMe = b.blocker_id === user.id
-      const otherId = blockedByMe ? b.blocked_id : b.blocker_id
-      const row = await profileRow(otherId)
+    const grouped = new Map<string, any>()
+    for (const b of rows || []) {
+      const otherId = b.blocker_id === user.id ? b.blocked_id : b.blocker_id
+      const item = grouped.get(otherId) || { userId: otherId, blockedByMe: false, blockedMe: false, createdAt: b.created_at }
+      if (b.blocker_id === user.id) item.blockedByMe = true
+      else item.blockedMe = true
+      grouped.set(otherId, item)
+    }
+    const items = await Promise.all([...grouped.values()].map(async (item: any) => {
+      const row = await profileRow(item.userId)
       if (!row) return null
       const p = await mapProfile(row)
-      return { userId: otherId, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, blockedByMe, createdAt: b.created_at }
+      return { ...item, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl }
     }))
     const clean = items.filter(Boolean)
-    return ok({ items: clean, blockedByMe: clean.filter((x: any) => x.blockedByMe), blockedMe: clean.filter((x: any) => !x.blockedByMe) })
+    return ok({ items: clean, blockedByMe: clean.filter((x: any) => x.blockedByMe), blockedMe: clean.filter((x: any) => x.blockedMe) })
   }
   if (path === 'billing.getPaymentInfo') {
     const { data, error } = await supabase.from('subscription_plans').select('id,name,price_iqd,duration_days')

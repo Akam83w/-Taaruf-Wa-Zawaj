@@ -56,7 +56,8 @@ export function SignInForm() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-6">\n        <div className="flex justify-end"><LanguageSwitcher compact /></div>
+      <div className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-6">
+        <div className="flex justify-end"><LanguageSwitcher compact /></div>
         <div className="space-y-1 text-center">
           <p className="text-2xl font-extrabold text-primary">نصيب</p>
           <h1 className="text-lg font-bold">{mode === 'register' ? t('register') : t('signIn')}</h1>
@@ -67,10 +68,10 @@ export function SignInForm() {
 
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary p-1">
           <Button type="button" size="sm" variant={mode === 'login' ? 'default' : 'ghost'} onClick={() => changeMode('login')}>
-            تسجيل الدخول
+            {t('signIn')}
           </Button>
           <Button type="button" size="sm" variant={mode === 'register' ? 'default' : 'ghost'} onClick={() => changeMode('register')}>
-            حساب جديد
+            {t('newAccount')}
           </Button>
         </div>
 

@@ -16,8 +16,12 @@ export function useAuthActions() {
       const password = String(formData.get('password') ?? '')
       if (!email) throw new Error('EMAIL_REQUIRED')
       if (password.length < 8) throw new Error('PASSWORD_TOO_SHORT')
+      if (formData.get('termsAccepted') !== 'true') throw new Error('TERMS_REQUIRED')
 
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { captchaToken } })
+      const { data, error } = await supabase.auth.signUp({
+        email, password,
+        options: { captchaToken, data: { terms_accepted_at: new Date().toISOString() } },
+      })
       if (error) {
         if (error.message.toLowerCase().includes('already registered') ||
             error.message.toLowerCase().includes('already been registered') ||

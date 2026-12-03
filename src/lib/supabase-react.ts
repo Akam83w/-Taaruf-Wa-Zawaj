@@ -379,7 +379,6 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
       .eq('user_a', low).eq('user_b', high).eq('is_active', true).maybeSingle()
     if (matchError) throw matchError
     if (!mutualMatch && !(await subscriptionActive(user.id))) return fail('SUBSCRIPTION_REQUIRED', 'لازم يصير إعجاب متبادل حتى تفتح المحادثة مجاناً، أو تفعّل اشتراكك.')
-    const [low, high] = [user.id, args.otherUserId].sort()
     const { data: existing, error: lookupError } = await supabase.from('app_conversations').select('id').eq('user_low', low).eq('user_high', high).maybeSingle()
     if (lookupError) throw lookupError
     if (existing) return ok({ conversationId: existing.id })

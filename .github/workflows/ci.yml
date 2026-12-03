@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, supabase-integration]
+    branches: [main, supabase-integration, 'feature/**']
   pull_request:
     branches: [main]
 

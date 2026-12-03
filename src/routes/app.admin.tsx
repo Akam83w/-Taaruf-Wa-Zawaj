@@ -14,10 +14,12 @@ function Admin() {
   const isAdmin = !!user && user.isAdmin
   const payments = useQuery(api.billing.listPending, isAdmin ? {} : 'skip')
   const reports = useQuery(api.admin.listOpenReports, isAdmin ? {} : 'skip')
+  const verifications = useQuery(api.admin.listIdentityVerifications, isAdmin ? {} : 'skip')
   const confirm = useMutation(api.billing.confirmRequest)
   const reject = useMutation(api.billing.rejectRequest)
   const suspend = useMutation(api.admin.suspendUser)
   const dismiss = useMutation(api.admin.dismissReport)
+  const reviewIdentity = useMutation(api.identity.review)
   const [error, setError] = useState<string | null>(null)
 
   if (user === undefined) {
@@ -99,6 +101,22 @@ function Admin() {
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-bold">طلبات توثيق الهوية</h2>
+        {verifications === undefined ? <p className="text-sm text-muted-foreground">جاري التحميل...</p>
+          : !verifications.ok ? <p className="text-sm">{verifications.message}</p>
+          : verifications.items.length === 0 ? <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">ماكو طلبات توثيق جديدة.</p>
+          : <ul className="space-y-3">{verifications.items.map((v) => <li key={v.id} className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
+            <p className="font-bold">{v.name} · {v.documentType === 'passport' ? 'جواز سفر' : v.documentType === 'national_id' ? 'بطاقة وطنية' : 'وثيقة أخرى'}</p>
+            <p className="text-xs text-muted-foreground">{new Date(v.createdAt).toLocaleString('ar-IQ')}</p>
+            <div className="flex gap-2">{v.frontUrl && <a href={v.frontUrl} target="_blank" rel="noreferrer" className="text-primary underline">فتح الوجه الأمامي</a>}{v.backUrl && <a href={v.backUrl} target="_blank" rel="noreferrer" className="text-primary underline">فتح الوجه الخلفي</a>}</div>
+            <div className="flex gap-2">
+              <Button className="flex-1" onClick={() => void run(() => reviewIdentity({ verificationId: v.id, status: 'approved' }))}>موافقة وتوثيق</Button>
+              <Button variant="outline" className="flex-1" onClick={() => void run(() => reviewIdentity({ verificationId: v.id, status: 'rejected', note: 'الوثيقة غير واضحة أو غير صالحة.' }))}>رفض</Button>
+            </div>
+          </li>)}</ul>}
       </div>
 
       <div className="space-y-3">

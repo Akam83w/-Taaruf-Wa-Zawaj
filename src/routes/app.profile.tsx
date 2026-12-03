@@ -146,7 +146,7 @@ function ProfilePage() {
           try {
             const { error } = await supabase.functions.invoke('delete-account', { body: {} })
             if (error) throw error
-            await signOut()
+            await supabase.auth.signOut({ scope: 'local' })
             window.location.href = '/'
           } catch (e) {
             setAccountError(e instanceof Error ? e.message : 'تعذر حذف الحساب.')

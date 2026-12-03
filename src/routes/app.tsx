@@ -43,6 +43,7 @@ function ProfileGate() {
       <Link to="/app" activeOptions={{ exact: true }} activeProps={activeProps} inactiveProps={inactiveProps}>{t('recommendations')}</Link>
       <Link to="/app/likes" activeProps={activeProps} inactiveProps={inactiveProps}>{t('likes')}</Link>
       <Link to="/app/chats" activeProps={activeProps} inactiveProps={inactiveProps}>{t('chats')}</Link>
+      <Link to="/app/blocked" activeProps={activeProps} inactiveProps={inactiveProps}>{t('blockedUsers')}</Link>
       <Link to="/app/subscribe" activeProps={activeProps} inactiveProps={inactiveProps}>{t('subscription')}</Link>
       <Link to="/app/profile" activeProps={activeProps} inactiveProps={inactiveProps}>{t('myAccount')}</Link>
       {isAdmin && <Link to="/app/admin" activeProps={activeProps} inactiveProps={inactiveProps}>{t('admin')}</Link>}

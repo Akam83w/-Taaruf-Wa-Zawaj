@@ -56,8 +56,8 @@ function LikesPage() {
     {message && <p role="status" className="rounded-xl bg-secondary p-3 text-sm">{message}</p>}
     {people.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center">
       <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-secondary text-3xl">♡</div>
-      <h2 className="mt-3 font-extrabold">{tab === 'incoming' ? '{t('noIncoming')}' : '{t('noOutgoing')}'}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">{tab === 'incoming' ? '{t('completeAndInteract')}' : '{t('goDiscover')}'}</p>
+      <h2 className="mt-3 font-extrabold">{tab === 'incoming' ? {t('noIncoming')} : {t('noOutgoing')}}</h2>
+      <p className="mt-2 text-sm text-muted-foreground">{tab === 'incoming' ? {t('completeAndInteract')} : {t('goDiscover')}}</p>
     </div> : <div className="space-y-3">
       {people.map((p) => <article key={p.userId} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
         <div className="size-16 shrink-0 overflow-hidden rounded-2xl bg-secondary">
@@ -66,9 +66,9 @@ function LikesPage() {
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-extrabold">{p.name}، {p.age}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{p.city}</p>
-          {tab === 'outgoing' && <p className="mt-1 text-xs font-semibold text-primary">{p.action === 'pass' ? '{t('passedStatus')}' : '{t('waiting')}'}</p>}
+          {tab === 'outgoing' && <p className="mt-1 text-xs font-semibold text-primary">{p.action === 'pass' ? {t('passedStatus')} : {t('waiting')}}</p>}
         </div>
-        {tab === 'incoming' && <Button size="sm" className="shrink-0 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busy === p.userId} onClick={() => void accept(p)}>{busy === p.userId ? '…' : 'إعجاب'}</Button>}
+        {tab === 'incoming' && <Button size="sm" className="shrink-0 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busy === p.userId} onClick={() => void accept(p)}>{busy === p.userId ? '…' : t('like')}</Button>}
       </article>)}
     </div>}
   </section>

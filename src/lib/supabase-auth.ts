@@ -33,8 +33,9 @@ export function useAuthActions() {
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
           throw new Error('EMAIL_ALREADY_REGISTERED')
         }
-        throw new Error('EMAIL_CONFIRMATION_STILL_ENABLED')
+        return { requiresEmailConfirmation: true }
       }
+      return { requiresEmailConfirmation: false }
     },
 
     signIn: async (formData: FormData, captchaToken?: string) => {

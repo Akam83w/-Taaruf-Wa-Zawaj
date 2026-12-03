@@ -171,7 +171,9 @@ const optionLabels: Record<string, Record<AppLanguage, string>> = {
   'قراءة': { ar:'قراءة', ku:'خوێندنەوە', en:'Reading' }, 'رياضة': { ar:'رياضة', ku:'وەرزش', en:'Sports' },
   'سفر': { ar:'سفر', ku:'گەشت', en:'Travel' }, 'طبخ': { ar:'طبخ', ku:'چێشتلێنان', en:'Cooking' },
   'تقنية': { ar:'تقنية', ku:'تەکنەلۆژیا', en:'Technology' }, 'دين': { ar:'دين', ku:'ئایین', en:'Faith' },
-  'فن': { ar:'فن', ku:'هونەر', en:'Art' }, 'عائلة': { ar:'عائلة', ku:'خێزان', en:'Family' }
+  'فن': { ar:'فن', ku:'هونەر', en:'Art' }, 'عائلة': { ar:'عائلة', ku:'خێزان', en:'Family' },
+  'إساءة أو تحرش': { ar:'إساءة أو تحرش', ku:'سووکایەتی یان ئازاردان', en:'Abuse or harassment' }, 'حساب وهمي': { ar:'حساب وهمي', ku:'هەژماری ساختە', en:'Fake account' },
+  'طلب مال أو احتيال': { ar:'طلب مال أو احتيال', ku:'داوای پارە یان فێڵ', en:'Money request or scam' }, 'محتوى غير لائق': { ar:'محتوى غير لائق', ku:'ناوەڕۆکی نەگونجاو', en:'Inappropriate content' }, 'سبب آخر': { ar:'سبب آخر', ku:'هۆکاری تر', en:'Other reason' }
 }
 export function translateOption(value: string, language: AppLanguage) {
   return optionLabels[value]?.[language] ?? value

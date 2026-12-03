@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@/lib/supabase-react'
 import { api } from '@/lib/api-ref'
 import type { Id } from '@/lib/types'
 import { Button } from '@/components/ui/button'
+import { useLanguage, translateOption } from '@/lib/i18n'
 import { CITIES, GOAL_LABEL } from '@/lib/matching'
 import type { Goal } from '@/lib/matching'
 
@@ -16,6 +17,7 @@ interface MatchView {
 }
 
 function Discover() {
+  const { t, language } = useLanguage()
   const result = useQuery(api.profiles.discover)
   const respond = useMutation(api.likes.respond)
   const start = useMutation(api.chat.startConversation)
@@ -45,15 +47,15 @@ function Discover() {
       const response = await respond({ otherUserId: person.userId, action })
       if (!response.ok) throw new Error(response.message)
       setProcessedIds((old) => new Set(old).add(person.userId))
-      if (action === 'pass') setNotice({ tone: 'success', text: 'تم تخطي الملف.' })
+      if (action === 'pass') setNotice({ tone: 'success', text: t('passed') })
       else if (response.matched) {
-        setNotice({ tone: 'success', text: 'صار إعجاب متبادل بينك وبين ' + person.name + '!' })
+        setNotice({ tone: 'success', text: (language === 'en' ? 'You matched with ' : language === 'ku' ? 'حەزی دوولایەنە لەگەڵ ' : 'صار إعجاب متبادل بينك وبين ') + person.name + '!' })
         const conversation = await start({ otherUserId: person.userId })
         if (conversation.ok) await navigate({ to: '/app/chat/$conversationId', params: { conversationId: conversation.conversationId } })
         else setNotice({ tone: 'error', text: conversation.message })
-      } else setNotice({ tone: 'success', text: 'تم إرسال إعجابك إلى ' + person.name + '. إذا أعجب بيك هم، يصير تطابق وتفتح المحادثة.' })
+      } else setNotice({ tone: 'success', text: t('likesSent') + ' ' + person.name })
     } catch (error) {
-      setNotice({ tone: 'error', text: error instanceof Error ? error.message : 'تعذر تنفيذ العملية. جرّب مرة ثانية.' })
+      setNotice({ tone: 'error', text: error instanceof Error ? error.message : (language === 'en' ? 'Could not complete this action. Try again.' : language === 'ku' ? 'نەتوانرا ئەم کردارە تەواو بکرێت. دووبارە هەوڵ بدەرەوە.' : 'تعذر تنفيذ العملية. جرّب مرة ثانية.') })
     } finally { setBusyId(null) }
   }
 
@@ -74,25 +76,25 @@ function Discover() {
         <div className="flex items-center justify-between"><h2 className="font-extrabold">تصفية النتائج</h2><button type="button" className="text-xs font-bold text-primary" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70') }}>مسح الفلاتر</button></div>
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث بالاسم أو المدينة" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
         <div className="grid grid-cols-3 gap-2">
-          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">المدينة</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">كل المدن</option>{CITIES.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">المدينة</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">كل المدن</option>{CITIES.map((item) => <option key={item} value={item}>{translateOption(item, language)}</option>)}</select></label>
           <label className="space-y-1"><span className="text-xs font-semibold text-muted-foreground">العمر من</span><input type="number" min="18" max="70" value={minAge} onChange={(e) => setMinAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
           <label className="col-span-2 space-y-1"><span className="text-xs font-semibold text-muted-foreground">العمر إلى</span><input type="number" min="18" max="70" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
         </div><p className="text-xs text-muted-foreground">تظهر الملفات التي تطابق شروط العمر والتوافق المتبادل.</p>
       </div>
       {notice && <p role="status" className={notice.tone === 'success' ? 'rounded-xl bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive'}>{notice.text}</p>}
       <div className="flex items-center justify-between"><h2 className="font-extrabold">مقترحات تناسبك</h2><span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{visible.length} ملف</span></div>
-      {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-3xl">♡</div><h3 className="mt-4 font-extrabold">{result.matches.length === 0 ? 'بعد ما عدنا ملفات مناسبة' : 'ماكو نتائج بهالفلاتر'}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{result.matches.length === 0 ? 'لما ينضم أشخاص جدد وتكتمل ملفاتهم، راح تظهر هنا. ما نعرض حسابات وهمية أو بيانات تجريبية.' : 'غيّر المدينة أو وسّع نطاق العمر حتى تشوف نتائج أكثر.'}</p><Button variant="outline" className="mt-4" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70'); setProcessedIds(new Set()) }}>إعادة ضبط البحث</Button></div> :
+      {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-3xl">♡</div><h3 className="mt-4 font-extrabold">{result.matches.length === 0 ? t('noProfiles') : t('noFilterResults')}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{result.matches.length === 0 ? t('noProfilesText') : t('noResultsText')}</p><Button variant="outline" className="mt-4" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70'); setProcessedIds(new Set()) }}>إعادة ضبط البحث</Button></div> :
         <div className="space-y-4">{visible.map((m) => <article key={m.userId} className="overflow-hidden rounded-[26px] border border-border bg-card shadow-sm">
           <div className="relative h-64 overflow-hidden bg-gradient-to-br from-[#f1dce4] via-[#ead5dc] to-[#d5e7e2]">
             {m.avatarUrl ? <img src={m.avatarUrl} alt={'صورة ' + m.name} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_35%,#fff8fb_0%,#ead5df_45%,#c8ded8_100%)]"><div className="grid size-32 place-items-center rounded-full border-4 border-white/80 bg-white/60 text-6xl font-extrabold text-[#8e3158] shadow-xl">{m.name.charAt(0)}</div></div>}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-16 text-white"><div className="flex items-end justify-between gap-3"><div><h3 className="text-2xl font-extrabold">{m.name}، {m.age}</h3><p className="mt-1 text-sm text-white/90">{m.city}{m.job !== 'غير معروض' ? ' · ' + m.job : ''}</p></div><span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-extrabold backdrop-blur">{m.score}% توافق</span></div></div>
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-16 text-white"><div className="flex items-end justify-between gap-3"><div><h3 className="text-2xl font-extrabold">{m.name}، {m.age}</h3><p className="mt-1 text-sm text-white/90">{m.city}{m.job !== 'غير معروض' ? ' · ' + m.job : ''}</p></div><span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-extrabold backdrop-blur">{m.score}% {t('compatibility')}</span></div></div>
           </div>
-          <div className="space-y-4 p-4"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{m.goalHidden ? 'الهدف غير معلن' : GOAL_LABEL[m.goal]}</span>{m.education !== 'غير معروض' && <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">{m.education}</span>}{m.reasons.slice(0, 2).map((reason) => <span key={reason} className="rounded-full bg-secondary px-3 py-1.5 text-xs">{reason}</span>)}</div>
+          <div className="space-y-4 p-4"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{m.goalHidden ? t('goalHidden') : GOAL_LABEL[m.goal]}</span>{m.education !== 'غير معروض' && <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">{m.education}</span>}{m.reasons.slice(0, 2).map((reason) => <span key={reason} className="rounded-full bg-secondary px-3 py-1.5 text-xs">{reason}</span>)}</div>
             {m.bio && m.bio !== 'غير معروض' && <p className="text-sm leading-7 text-foreground/85">{m.bio}</p>}
             {m.interests.length > 0 && <div><p className="mb-2 text-xs font-bold text-muted-foreground">الاهتمامات</p><div className="flex flex-wrap gap-2">{m.interests.map((item) => <span key={item} className="rounded-lg border border-border px-2.5 py-1 text-xs">{item}</span>)}</div></div>}
-            {expandedId === m.userId && <div className="space-y-2 rounded-xl bg-secondary/60 p-3 text-sm"><p><strong>المدينة:</strong> {m.city}</p>{m.education !== 'غير معروض' && <p><strong>الدراسة:</strong> {m.education}</p>}{m.job !== 'غير معروض' && <p><strong>العمل:</strong> {m.job}</p>}{!m.goalHidden && <p><strong>الهدف:</strong> {GOAL_LABEL[m.goal]}</p>}{m.bio === 'غير معروض' && <p className="text-muted-foreground">بعض المعلومات مخفية حسب إعدادات الخصوصية لصاحب الملف.</p>}</div>}
-            <button type="button" onClick={() => setExpandedId(expandedId === m.userId ? null : m.userId)} className="w-full text-center text-sm font-bold text-primary">{expandedId === m.userId ? 'إخفاء التفاصيل' : 'عرض كل التفاصيل'}</button>
-            <div className="grid grid-cols-[1fr_1.4fr] gap-3 border-t border-border pt-4"><Button variant="outline" className="h-12 rounded-xl" disabled={busyId === m.userId} onClick={() => void choose(m, 'pass')}>تخطي</Button><Button className="h-12 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busyId === m.userId} onClick={() => void choose(m, 'like')}>{busyId === m.userId ? 'لحظة…' : '♡ إعجاب'}</Button></div>
+            {expandedId === m.userId && <div className="space-y-2 rounded-xl bg-secondary/60 p-3 text-sm"><p><strong>المدينة:</strong> {m.city}</p>{m.education !== 'غير معروض' && <p><strong>الدراسة:</strong> {m.education}</p>}{m.job !== 'غير معروض' && <p><strong>العمل:</strong> {m.job}</p>}{!m.goalHidden && <p><strong>الهدف:</strong> {m.goal === 'marriage' ? t('marriage') : t('acquaintance')}</p>}{m.bio === 'غير معروض' && <p className="text-muted-foreground">بعض المعلومات مخفية حسب إعدادات الخصوصية لصاحب الملف.</p>}</div>}
+            <button type="button" onClick={() => setExpandedId(expandedId === m.userId ? null : m.userId)} className="w-full text-center text-sm font-bold text-primary">{expandedId === m.userId ? t('hideDetails') : t('showDetails')}</button>
+            <div className="grid grid-cols-[1fr_1.4fr] gap-3 border-t border-border pt-4"><Button variant="outline" className="h-12 rounded-xl" disabled={busyId === m.userId} onClick={() => void choose(m, 'pass')}>تخطي</Button><Button className="h-12 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busyId === m.userId} onClick={() => void choose(m, 'like')}>{busyId === m.userId ? t('justMoment') : '♡ ' + t('like')}</Button></div>
           </div></article>)}</div>}
     </section>
   )

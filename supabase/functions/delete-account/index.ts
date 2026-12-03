@@ -27,9 +27,8 @@ Deno.serve(async (req: Request) => {
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
     for (const bucket of ['profile-photos', 'payment-receipts', 'verification-documents']) {
-      let offset = 0
       while (true) {
-        const { data: objects, error } = await admin.storage.from(bucket).list(userId, { limit: 100, offset })
+        const { data: objects, error } = await admin.storage.from(bucket).list(userId, { limit: 100, offset: 0 })
         if (error) throw error
         if (!objects?.length) break
         const paths = objects.filter((o) => o.id || o.metadata).map((o) => `${userId}/${o.name}`)
@@ -38,7 +37,6 @@ Deno.serve(async (req: Request) => {
           if (removeError) throw removeError
         }
         if (objects.length < 100) break
-        offset += 100
       }
     }
     const { error: deleteError } = await admin.auth.admin.deleteUser(userId)

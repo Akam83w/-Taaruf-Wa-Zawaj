@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuthActions } from '@/lib/supabase-auth'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { supabase } from '@/lib/supabase'
 
 type AuthMode = 'login' | 'register' | 'forgot'
+declare global { interface Window { turnstile?: { render: (element: HTMLElement, options: Record<string, unknown>) => string; reset: (id?: string) => void } } }
 
 function getAuthErrorMessage(error: unknown, mode: AuthMode) {
   const code = error instanceof Error ? error.message : ''
@@ -17,6 +18,8 @@ function getAuthErrorMessage(error: unknown, mode: AuthMode) {
   if (code === 'EMAIL_CONFIRMATION_STILL_ENABLED') return 'تأكيد الإيميل بعده مفعّل في Supabase. أوقف Confirm email وجرب مرة ثانية.'
   if (code === 'EMAIL_REQUIRED') return 'اكتب الإيميل أولاً.'
   if (code === 'PASSWORD_REQUIRED') return 'اكتب كلمة المرور.'
+  if (code === 'CAPTCHA_REQUIRED') return 'أكمل اختبار الحماية أولاً.'
+  if (code === 'BOT_DETECTED' || code === 'TOO_FAST') return 'تعذر إكمال الطلب. حاول مرة ثانية.'
   return mode === 'register'
     ? 'ما كدرنا ننشئ الحساب. تأكد من البيانات وجرّب مرة ثانية.'
     : 'ما كدرنا نسجّل دخولك. جرّب مرة ثانية.'
@@ -29,26 +32,61 @@ export function SignInForm() {
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [success, setSuccess] = useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const captchaRef = useRef<HTMLDivElement>(null)
+  const captchaWidget = useRef<string | null>(null)
+  const startedAt = useRef(Date.now())
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
+
+  useEffect(() => {
+    if (!siteKey || !captchaRef.current) return
+    const render = () => {
+      if (!captchaRef.current || !window.turnstile || captchaWidget.current) return
+      captchaWidget.current = window.turnstile.render(captchaRef.current, {
+        sitekey: siteKey,
+        callback: (token: string) => setCaptchaToken(token),
+        'expired-callback': () => setCaptchaToken(''),
+        'error-callback': () => setCaptchaToken(''),
+      })
+    }
+    if (window.turnstile) render()
+    else {
+      let script = document.querySelector<HTMLScriptElement>('script[data-turnstile]')
+      if (!script) {
+        script = document.createElement('script')
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+        script.async = true; script.defer = true; script.dataset.turnstile = 'true'
+        document.head.appendChild(script)
+      }
+      script.addEventListener('load', render)
+      return () => script?.removeEventListener('load', render)
+    }
+  }, [siteKey, mode]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
+    setSuccess(null)
     setIsLoading(true)
     const formData = new FormData(e.currentTarget)
 
     try {
+      if (String(formData.get('website') ?? '').trim()) throw new Error('BOT_DETECTED')
+      if (Date.now() - startedAt.current < 2500) throw new Error('TOO_FAST')
+      if (siteKey && !captchaToken) throw new Error('CAPTCHA_REQUIRED')
       if (mode === 'register') {
-        await signUp(formData)
+        await signUp(formData, captchaToken || undefined)
       } else if (mode === 'forgot') {
         const email = String(formData.get('email') ?? '').trim().toLowerCase()
         if (!email) throw new Error('EMAIL_REQUIRED')
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
+          captchaToken: captchaToken || undefined,
         })
         if (error) throw error
         setSuccess('إذا كان البريد مسجلاً، ستصلك رسالة تتضمن رابط إعادة تعيين كلمة المرور.')
       } else {
-        await signIn(formData)
+        await signIn(formData, captchaToken || undefined)
       }
       // Supabase's persisted session is observed by AppSupabaseProvider,
       // so the app opens automatically after successful authentication.
@@ -56,6 +94,9 @@ export function SignInForm() {
       setError(getAuthErrorMessage(err, mode))
     } finally {
       setIsLoading(false)
+      setCaptchaToken('')
+      if (captchaWidget.current && window.turnstile) window.turnstile.reset(captchaWidget.current)
+      startedAt.current = Date.now()
     }
   }
 
@@ -63,6 +104,9 @@ export function SignInForm() {
     setMode(nextMode)
     setError(null)
     setSuccess(null)
+    setCaptchaToken('')
+    captchaWidget.current = null
+    startedAt.current = Date.now()
   }
 
   return (
@@ -94,6 +138,9 @@ export function SignInForm() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+            <label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label>
+          </div>
           <div className="space-y-1">
             <label htmlFor="auth-email" className="text-sm font-medium">{t('email')}</label>
             <Input id="auth-email" name="email" type="email" dir="ltr" placeholder="you@example.com" required disabled={isLoading} autoComplete="email" />
@@ -102,11 +149,12 @@ export function SignInForm() {
             <label htmlFor="auth-password" className="text-sm font-medium">{t('password')}</label>
             <Input id="auth-password" name="password" type="password" dir="ltr" placeholder={t('passwordHint')} minLength={8} required disabled={isLoading} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
           </div>}
+          {siteKey && <div ref={captchaRef} className="flex justify-center" />}
           {mode === 'register' && <label className="flex items-start gap-2 text-xs leading-relaxed">
             <input type="checkbox" required className="mt-1" />
             <span>أوافق على <Link to="/terms" className="text-primary underline">شروط الاستخدام</Link> و<Link to="/privacy" className="text-primary underline">سياسة الخصوصية</Link>.</span>
           </label>}
-          <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+          <Button type="submit" size="lg" className="w-full" disabled={isLoading || (!!siteKey && !captchaToken)}>
             {isLoading
               ? t('wait')
               : mode === 'register' ? t('register') : mode === 'forgot' ? 'إرسال رابط الاستعادة' : t('enter')}

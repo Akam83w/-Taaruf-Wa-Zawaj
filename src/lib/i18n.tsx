@@ -74,7 +74,7 @@ const dictionaries: Record<AppLanguage, Dictionary> = {
     backProfile:'گەڕانەوە بۆ هەژمارەکەم', accountEmail:'ئیمەیڵ', signIn:'چوونەژوورەوە', register:'دروستکردنی هەژماری نوێ', newAccount:'هەژماری نوێ',
     password:'وشەی نهێنی', passwordHint:'٨ پیت یان زیاتر', loginIntro:'بە ئیمەیڵ و وشەی نهێنی تۆمار بکە. لەم قۆناغەدا کۆدی پشتڕاستکردنەوە یان نامەی ئیمەیڵ نییە.',
     enter:'چوونەژوورەوە', wait:'کەمێک چاوەڕێ بکە...', home:'گەڕانەوە بۆ پەڕەی سەرەکی',
-    maleLabel:'نێر', femaleLabel:'مێ', cityOther:'شاری دیکە لە عێراق', profileSaved:'بە سەرکەوتوویی پاشەکەوت کرا'
+    maleLabel:'نێر', femaleLabel:'مێ', cityOther:'شاری دیکە لە عێراق', profileSaved:'بە سەرکەوتوویی پاشەکەوت کرا', homeHero:'ناسین و هاوسەرگیری بە جدی، لە ناو عێراق', homeText:'پێشنیارەکان بە پێی تەمەن و شار و حەزەکان، لەگەڵ چات و بلۆک و ڕاپۆرت بۆ پاراستنت.', startFree:'بەخۆڕایی دەست پێ بکە', step1:'بە ئیمەیڵ تۆمار بکە', step1Text:'هەژمارێک دروست بکە یان بە وشەی نهێنی بچۆ ژوورەوە.', step2:'پرۆفایل و تایبەتمەندییەکانت بنووسە', step2Text:'تەمەن و شار و خوێندن و حەزەکان و ئامانجت: هاوسەرگیری یان ناسین.', step3:'پێشنیارەکانت بەخۆڕایی ببینە', step3Text:'کەسانی ڕاستەقینە بە پێی ڕێژەی گونجان ڕیزکراون.', step4:'گفتوگۆ دەست پێ بکە', step4Text:'چات بە بەشدارییە و پارەدان بە کی کارد دەبێت.', rules:'مەرجە سەرەکییەکان', rule1:'خزمەتگوزارییەکە تەنها بۆ دانیشتووانی عێراق و تەمەنی ١٨ ساڵەوەیە.', rule2:'هەر هەژمارێکی پێشێلکار یان سووکایەتی‌کار ڕادەگیرێت.', rule3:'ژمارەی تەلەفۆن یان پارە بە کەس مەدە پێش دڵنیابوونەوە.'
   },
   en: {
     loading:'Loading...', welcome:'Welcome to Naseeb', completeProfile:'Complete your profile so we can recommend compatible people. Registration and recommendations are free.',
@@ -110,7 +110,7 @@ const dictionaries: Record<AppLanguage, Dictionary> = {
     backProfile:'Back to my profile', accountEmail:'Email address', signIn:'Sign in', register:'Create a new account', newAccount:'New account',
     password:'Password', passwordHint:'At least 8 characters', loginIntro:'Sign up or sign in with your email and password. No verification code or email is sent in this stage.',
     enter:'Sign in', wait:'Please wait...', home:'Back to homepage',
-    maleLabel:'Male', femaleLabel:'Female', cityOther:'Other city in Iraq', profileSaved:'Saved successfully'
+    maleLabel:'Male', femaleLabel:'Female', cityOther:'Other city in Iraq', profileSaved:'Saved successfully', homeHero:'Serious connections and marriage in Iraq', homeText:'Recommendations based on age, city and interests, with blocking and reporting tools to help protect you.', startFree:'Get started for free', step1:'Sign up with email', step1Text:'Create an account or sign in with your password.', step2:'Complete your profile and preferences', step2Text:'Age, city, education, interests and your goal: marriage or getting to know someone.', step3:'Browse recommendations for free', step3Text:'Real people ranked by compatibility.', step4:'Start a conversation', step4Text:'Chat requires a subscription, payable by Qi Card.', rules:'Basic rules', rule1:'This service is for Iraq residents aged 18 and over.', rule2:'Accounts that violate the rules or abuse others will be suspended.', rule3:'Do not share your phone number or money before verifying the other person.'
   }
 }
 

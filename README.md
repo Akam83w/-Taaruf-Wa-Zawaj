@@ -4,7 +4,7 @@
 
 ## التقنيات
 - React + TanStack Start + Vite
-- Supabase Auth (رمز تحقق عبر البريد الإلكتروني)
+- Supabase Auth (بريد إلكتروني وكلمة مرور؛ تأكيد البريد معطّل مؤقتاً للاختبار)
 - Supabase Postgres مع Row Level Security
 - Supabase Storage للصور الخاصة
 - GitHub لإدارة الكود والتغييرات
@@ -13,7 +13,7 @@
 1. استخدم مشروع Supabase: `ndszrtfijxxrhdzmskzs`.
 2. هذا المستودع متصل بقاعدة المشروع الحالية. ملفات `supabase/migrations` هنا توثّق تغييرات ربط التطبيق بـ Supabase، وليست بديلاً عن مخطط قاعدة المشروع الأساسي الموجود مسبقاً.
 3. من Authentication > Providers تأكد من تفعيل Email.
-4. اجعل قالب رسالة البريد يعرض رمز OTP باستخدام `{{ .Token }}`، واضبط طول الرمز على 6 أرقام.
+4. للاختبار المؤقت فقط: من Authentication > Sign In / Providers > Email أوقف Confirm email واحفظ. بهذا يتم إنشاء الحساب والدخول مباشرة دون إرسال بريد. قبل الإطلاق العام أعد تفعيل تأكيد البريد وربط مزود SMTP.
 5. احتفظ بحاويات التخزين `profile-photos` و`verification-documents` و`payment-receipts` خاصة؛ لا تجعلها عامة.
 6. بعد تسجيل حساب المالك والتحقق من البريد، نفّذ الملف `supabase/admin_bootstrap.sql` بعد استبدال البريد التجريبي ببريد الحساب الحقيقي؛ لا تمنح دور الإدارة من واجهة المستخدم.
 

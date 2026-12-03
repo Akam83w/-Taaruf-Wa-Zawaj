@@ -15,7 +15,6 @@ function getAuthErrorMessage(error: unknown, mode: AuthMode) {
   if (code === 'EMAIL_ALREADY_REGISTERED') return 'هذا الإيميل مسجّل عدنا من قبل. سجّل دخولك بدل ما تسوي حساب جديد.'
   if (code === 'INVALID_CREDENTIALS') return 'الإيميل أو كلمة المرور مو صحيحة.'
   if (code === 'PASSWORD_TOO_SHORT') return 'كلمة المرور لازم تكون 8 أحرف أو أكثر.'
-  if (code === 'EMAIL_CONFIRMATION_STILL_ENABLED') return 'تأكيد الإيميل بعده مفعّل في Supabase. أوقف Confirm email وجرب مرة ثانية.'
   if (code === 'EMAIL_REQUIRED') return 'اكتب الإيميل أولاً.'
   if (code === 'PASSWORD_REQUIRED') return 'اكتب كلمة المرور.'
   if (code === 'CAPTCHA_REQUIRED') return 'أكمل اختبار الحماية أولاً.'
@@ -75,7 +74,8 @@ export function SignInForm() {
       if (Date.now() - startedAt.current < 2500) throw new Error('TOO_FAST')
       if (siteKey && !captchaToken) throw new Error('CAPTCHA_REQUIRED')
       if (mode === 'register') {
-        await signUp(formData, captchaToken || undefined)
+        const result = await signUp(formData, captchaToken || undefined)
+        if (result?.requiresEmailConfirmation) setSuccess('أنشأنا الحساب. افتح بريدك الإلكتروني واضغط رابط التأكيد حتى تقدر تسجّل الدخول.')
       } else if (mode === 'forgot') {
         const email = String(formData.get('email') ?? '').trim().toLowerCase()
         if (!email) throw new Error('EMAIL_REQUIRED')

@@ -6,6 +6,7 @@ import { api } from '@/lib/api-ref'
 import { ProfileForm } from '@/components/profile-form'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase'
+import { useLanguage, type AppLanguage } from '@/lib/i18n'
 
 export const Route = createFileRoute('/app/profile')({
   component: ProfilePage,
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/app/profile')({
 type ProfileSection = 'home' | 'details' | 'edit' | 'settings'
 
 function ProfilePage() {
+  const { t, language, setLanguage } = useLanguage()
   const profile = useQuery(api.profiles.getMine)
   const user = useQuery(api.users.currentLoggedInUser)
   const { signOut } = useAuthActions()
@@ -80,14 +82,14 @@ function ProfilePage() {
         <div className="rounded-2xl border border-border bg-card p-5 text-center">
           {avatar}
           <label className="mt-4 inline-flex cursor-pointer items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            {avatarLoading ? 'جاري رفع الصورة...' : profile.avatarUrl ? 'تغيير صورة الملف الشخصي' : 'تحميل صورة للملف الشخصي'}
+            {avatarLoading ? 'جاري رفع الصورة...' : profile.avatarUrl ? t('changePhoto') : t('uploadPhoto')}
             <input type="file" accept="image/*" className="sr-only" disabled={avatarLoading} onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               void uploadAvatar(file)
               event.currentTarget.value = ''
             }} />
           </label>
-          <p className="mt-2 text-xs text-muted-foreground">صورة بصيغة JPG أو PNG أو WebP، بحد أقصى 5 ميغابايت</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t('photoHint')}</p>
           {avatarError && <p role="alert" className="mt-3 text-sm text-destructive">{avatarError}</p>}
         </div>
         <ProfileForm
@@ -121,21 +123,27 @@ function ProfilePage() {
     return (
       <section className="space-y-4">
         {backButton}
-        <h1 className="text-2xl font-extrabold">الإعدادات</h1>
+        <h1 className="text-2xl font-extrabold">{t('settings')}</h1>
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+          <label htmlFor="app-language" className="block text-sm font-bold">{t('language')}</label>
+          <select id="app-language" value={language} onChange={(event) => setLanguage(event.target.value as AppLanguage)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm">
+            <option value="ar">{t('arabic')}</option><option value="ku">{t('kurdish')}</option><option value="en">{t('english')}</option>
+          </select>
+        </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">البريد الإلكتروني</p>
+          <p className="text-xs text-muted-foreground">{t('email')}</p>
           <p dir="ltr" className="mt-1 break-all text-sm font-medium">{user?.email || 'غير متوفر'}</p>
         </div>
         <Button variant="outline" className="w-full" onClick={() => void signOut()}>
-          تسجيل الخروج
+          {t('logout')}
         </Button>
       </section>
     )
   }
 
   const menuItems = [
-    { title: 'تعديل معلوماتي', description: 'تحديث بياناتك واهتماماتك وصورة ملفك الشخصي', icon: '✏️', target: 'edit' as const },
-    { title: 'الإعدادات', description: 'إعدادات الحساب والبريد الإلكتروني', icon: '⚙️', target: 'settings' as const },
+    { title: t('editProfile'), description: t('completeProfile'), icon: '✏️', target: 'edit' as const },
+    { title: t('settings'), description: t('accountSettings'), icon: '⚙️', target: 'settings' as const },
   ]
 
   return (
@@ -144,13 +152,13 @@ function ProfilePage() {
         {avatar}
         <h1 className="mt-3 text-xl font-extrabold">{profile.name}</h1>
         <div className="mt-2 space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground">نبذة عني</p>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed">{profile.bio || 'لا توجد نبذة حالياً'}</p>
+          <p className="text-xs font-semibold text-muted-foreground">{t('aboutMe')}</p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed">{profile.bio || t('noBio')}</p>
           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${profile.showBio === true ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-secondary text-muted-foreground'}`}>
-            {profile.showBio === true ? 'ظهور للعام' : 'أنا فقط'}
+            {profile.showBio === true ? t('public') : t('private')}
           </span>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">ملفك الشخصي في نصيب</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t('profileTitle')}</p>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">

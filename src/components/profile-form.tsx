@@ -98,6 +98,12 @@ function initialState(p?: ProfileInitial): FormState {
   }
 }
 
+function birthDateLimit(years: number) {
+  const date = new Date()
+  date.setFullYear(date.getFullYear() - years)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
 const selectClass =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
 
@@ -248,7 +254,8 @@ export function ProfileForm({
         <Input
           type="date"
           value={form.birthDate}
-          max={new Date().toISOString().slice(0, 10)}
+          min={birthDateLimit(71)}
+          max={birthDateLimit(18)}
           onChange={(e) => update('birthDate', e.target.value)}
           required
         />

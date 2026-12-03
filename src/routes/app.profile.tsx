@@ -185,6 +185,7 @@ function ProfilePage() {
           { label: t('firstName'), value: profile.name, visible: true },
           { label: t('gender'), value: profile.gender === 'male' ? t('male') : t('female'), visible: true },
           { label: t('age'), value: `${profile.age}`, visible: true },
+          { label: 'التحقق من الهوية', value: profile.verified ? 'موثّق' : 'غير موثّق', visible: profile.verified === true },
           { label: t('city'), value: translateOption(profile.city, language), visible: true },
           { label: t('education'), value: translateOption(profile.education || 'غير محدد', language), visible: profile.showEducation === true },
           { label: t('job'), value: profile.job || 'غير محدد', visible: profile.showJob === true },

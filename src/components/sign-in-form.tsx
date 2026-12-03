@@ -3,6 +3,7 @@ import { useAuthActions } from '@/lib/supabase-auth'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useLanguage } from '@/lib/i18n'
 
 type AuthMode = 'login' | 'register'
 
@@ -20,6 +21,7 @@ function getAuthErrorMessage(error: unknown, mode: AuthMode) {
 }
 
 export function SignInForm() {
+  const { t } = useLanguage()
   const { signIn, signUp } = useAuthActions()
   const [mode, setMode] = useState<AuthMode>('login')
   const [error, setError] = useState<string | null>(null)
@@ -56,9 +58,9 @@ export function SignInForm() {
       <div className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-6">
         <div className="space-y-1 text-center">
           <p className="text-2xl font-extrabold text-primary">نصيب</p>
-          <h1 className="text-lg font-bold">{mode === 'register' ? 'إنشاء حساب جديد' : 'تسجيل الدخول'}</h1>
+          <h1 className="text-lg font-bold">{mode === 'register' ? t('register') : t('signIn')}</h1>
           <p className="text-sm text-muted-foreground">
-            سجّل بإيميلك وكلمة المرور. ماكو رمز تحقق ولا رسالة بريد بهالمرحلة التجريبية.
+            {t('loginIntro')}
           </p>
         </div>
 
@@ -79,22 +81,22 @@ export function SignInForm() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
-            <label htmlFor="auth-email" className="text-sm font-medium">البريد الإلكتروني</label>
+            <label htmlFor="auth-email" className="text-sm font-medium">{t('email')}</label>
             <Input id="auth-email" name="email" type="email" dir="ltr" placeholder="you@example.com" required disabled={isLoading} autoComplete="email" />
           </div>
           <div className="space-y-1">
-            <label htmlFor="auth-password" className="text-sm font-medium">كلمة المرور</label>
-            <Input id="auth-password" name="password" type="password" dir="ltr" placeholder="8 أحرف أو أكثر" minLength={8} required disabled={isLoading} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
+            <label htmlFor="auth-password" className="text-sm font-medium">{t('password')}</label>
+            <Input id="auth-password" name="password" type="password" dir="ltr" placeholder={t('passwordHint')} minLength={8} required disabled={isLoading} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
           </div>
           <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
             {isLoading
-              ? 'لحظة، جاري المعالجة...'
-              : mode === 'register' ? 'إنشاء الحساب' : 'دخول'}
+              ? t('wait')
+              : mode === 'register' ? t('register') : t('enter')}
           </Button>
         </form>
 
         <Link to="/" className="block text-center text-sm text-muted-foreground underline">
-          الرجوع للصفحة الرئيسية
+          {t('home')}
         </Link>
       </div>
     </div>

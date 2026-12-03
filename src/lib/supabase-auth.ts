@@ -1,24 +1,54 @@
 import { supabase } from '@/lib/supabase'
 
+function normalizeEmail(value: FormDataEntryValue | null) {
+  return String(value ?? '').trim().toLowerCase()
+}
+
 export function useAuthActions() {
   return {
     signOut: async () => {
       const { error } = await supabase.auth.signOut()
       if (error) throw error
     },
-    signIn: async (_provider: string, formData: FormData) => {
-      const email = String(formData.get('email') ?? '').trim().toLowerCase()
-      const code = String(formData.get('code') ?? '').trim()
+
+    signUp: async (formData: FormData) => {
+      const email = normalizeEmail(formData.get('email'))
+      const password = String(formData.get('password') ?? '')
       if (!email) throw new Error('EMAIL_REQUIRED')
-      if (code) {
-        const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
-        if (error) throw error
-      } else {
-        const { error } = await supabase.auth.signInWithOtp({
-          email,
-          options: { shouldCreateUser: true },
-        })
-        if (error) throw error
+      if (password.length < 8) throw new Error('PASSWORD_TOO_SHORT')
+
+      const { data, error } = await supabase.auth.signUp({ email, password })
+      if (error) {
+        if (error.message.toLowerCase().includes('already registered') ||
+            error.message.toLowerCase().includes('already been registered') ||
+            error.message.toLowerCase().includes('user already exists')) {
+          throw new Error('EMAIL_ALREADY_REGISTERED')
+        }
+        throw error
+      }
+
+      // Supabase may return a user without a session when email confirmation is still enabled.
+      // Do not pretend registration completed: the dashboard setting must be turned off for this test flow.
+      if (!data.session) {
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          throw new Error('EMAIL_ALREADY_REGISTERED')
+        }
+        throw new Error('EMAIL_CONFIRMATION_STILL_ENABLED')
+      }
+    },
+
+    signIn: async (formData: FormData) => {
+      const email = normalizeEmail(formData.get('email'))
+      const password = String(formData.get('password') ?? '')
+      if (!email) throw new Error('EMAIL_REQUIRED')
+      if (!password) throw new Error('PASSWORD_REQUIRED')
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) {
+        if (error.message.toLowerCase().includes('invalid login credentials')) {
+          throw new Error('INVALID_CREDENTIALS')
+        }
+        throw error
       }
     },
   }

@@ -143,6 +143,40 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }), [language])
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }
+
+const optionLabels: Record<string, Record<AppLanguage, string>> = {
+  'بغداد': { ar:'بغداد', ku:'بەغدا', en:'Baghdad' }, 'نينوى': { ar:'نينوى', ku:'نەینەوا', en:'Nineveh' },
+  'البصرة': { ar:'البصرة', ku:'بەسرە', en:'Basra' }, 'أربيل': { ar:'أربيل', ku:'هەولێر', en:'Erbil' },
+  'السليمانية': { ar:'السليمانية', ku:'سلێمانی', en:'Sulaymaniyah' }, 'دهوك': { ar:'دهوك', ku:'دهۆک', en:'Duhok' },
+  'كركوك': { ar:'كركوك', ku:'کەرکووک', en:'Kirkuk' }, 'الأنبار': { ar:'الأنبار', ku:'ئەنبار', en:'Anbar' },
+  'ديالى': { ar:'ديالى', ku:'دیالە', en:'Diyala' }, 'صلاح الدين': { ar:'صلاح الدين', ku:'سەلاحەدین', en:'Saladin' },
+  'بابل': { ar:'بابل', ku:'بابڵ', en:'Babylon' }, 'كربلاء': { ar:'كربلاء', ku:'کەربەلا', en:'Karbala' },
+  'النجف': { ar:'النجف', ku:'نەجەف', en:'Najaf' }, 'واسط': { ar:'واسط', ku:'واست', en:'Wasit' },
+  'ميسان': { ar:'ميسان', ku:'مەیسان', en:'Maysan' }, 'ذي قار': { ar:'ذي قار', ku:'زیقار', en:'Dhi Qar' },
+  'المثنى': { ar:'المثنى', ku:'موسەننا', en:'Al-Muthanna' }, 'القادسية': { ar:'القادسية', ku:'قادسیە', en:'Al-Qadisiyyah' },
+  'الموصل': { ar:'الموصل', ku:'مووسڵ', en:'Mosul' }, 'الحمدانية': { ar:'الحمدانية', ku:'حەمدانیە', en:'Al-Hamdaniya' },
+  'تلعفر': { ar:'تلعفر', ku:'تەلعەفەر', en:'Tal Afar' }, 'سنجار': { ar:'سنجار', ku:'شەنگال', en:'Sinjar' },
+  'بعشيقة': { ar:'بعشيقة', ku:'بەعشیقە', en:'Bashiqa' }, 'زاخو': { ar:'زاخو', ku:'زاخۆ', en:'Zakho' },
+  'عقرة': { ar:'عقرة', ku:'ئاکرێ', en:'Akre' }, 'حلبجة': { ar:'حلبجة', ku:'هەڵەبجە', en:'Halabja' },
+  'الرمادي': { ar:'الرمادي', ku:'ڕەمادی', en:'Ramadi' }, 'الفلوجة': { ar:'الفلوجة', ku:'فەلوجە', en:'Fallujah' },
+  'بعقوبة': { ar:'بعقوبة', ku:'بەعقوبە', en:'Baqubah' }, 'خانقين': { ar:'خانقين', ku:'خانەقین', en:'Khanaqin' },
+  'تكريت': { ar:'تكريت', ku:'تکریت', en:'Tikrit' }, 'سامراء': { ar:'سامراء', ku:'سامەڕا', en:'Samarra' },
+  'الحلة': { ar:'الحلة', ku:'حیللە', en:'Hillah' }, 'النجف': { ar:'النجف', ku:'نەجەف', en:'Najaf' },
+  'الكوت': { ar:'الكوت', ku:'کوت', en:'Kut' }, 'العمارة': { ar:'العمارة', ku:'عەمارە', en:'Amarah' },
+  'الناصرية': { ar:'الناصرية', ku:'ناسیریە', en:'Nasiriyah' }, 'السماوة': { ar:'السماوة', ku:'سەماوە', en:'Samawah' },
+  'الديوانية': { ar:'الديوانية', ku:'دیوانیە', en:'Diwaniyah' }, 'مدينة عراقية أخرى': { ar:'مدينة عراقية أخرى', ku:'شارێکی تری عێراق', en:'Other Iraqi city' },
+  'ابتدائية': { ar:'ابتدائية', ku:'سەرەتایی', en:'Primary' }, 'متوسطة': { ar:'متوسطة', ku:'ناوەندی', en:'Middle school' },
+  'إعدادية': { ar:'إعدادية', ku:'ئامادەیی', en:'High school' }, 'دبلوم': { ar:'دبلوم', ku:'دبلۆم', en:'Diploma' },
+  'بكالوريوس': { ar:'بكالوريوس', ku:'بەکالۆریۆس', en:'Bachelor’s' }, 'دراسات عليا': { ar:'دراسات عليا', ku:'خوێندنی باڵا', en:'Postgraduate' },
+  'قراءة': { ar:'قراءة', ku:'خوێندنەوە', en:'Reading' }, 'رياضة': { ar:'رياضة', ku:'وەرزش', en:'Sports' },
+  'سفر': { ar:'سفر', ku:'گەشت', en:'Travel' }, 'طبخ': { ar:'طبخ', ku:'چێشتلێنان', en:'Cooking' },
+  'تقنية': { ar:'تقنية', ku:'تەکنەلۆژیا', en:'Technology' }, 'دين': { ar:'دين', ku:'ئایین', en:'Faith' },
+  'فن': { ar:'فن', ku:'هونەر', en:'Art' }, 'عائلة': { ar:'عائلة', ku:'خێزان', en:'Family' }
+}
+export function translateOption(value: string, language: AppLanguage) {
+  return optionLabels[value]?.[language] ?? value
+}
+
 export function useLanguage() {
   const value = useContext(LanguageContext)
   if (!value) throw new Error('useLanguage must be used inside LanguageProvider')

@@ -16,6 +16,7 @@ function getAuthErrorMessage(error: unknown, mode: AuthMode) {
   if (code === 'INVALID_CREDENTIALS') return 'الإيميل أو كلمة المرور مو صحيحة.'
   if (code === 'PASSWORD_TOO_SHORT') return 'كلمة المرور لازم تكون 8 أحرف أو أكثر.'
   if (code === 'EMAIL_REQUIRED') return 'اكتب الإيميل أولاً.'
+  if (code === 'TERMS_REQUIRED') return 'لازم توافق على شروط الاستخدام وسياسة الخصوصية.'
   if (code === 'PASSWORD_REQUIRED') return 'اكتب كلمة المرور.'
   if (code === 'CAPTCHA_REQUIRED') return 'أكمل اختبار الحماية أولاً.'
   if (code === 'BOT_DETECTED' || code === 'TOO_FAST') return 'تعذر إكمال الطلب. حاول مرة ثانية.'

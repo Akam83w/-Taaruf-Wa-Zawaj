@@ -6,7 +6,7 @@ import { api } from '@/lib/api-ref'
 import { ProfileForm } from '@/components/profile-form'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase'
-import { useLanguage, type AppLanguage } from '@/lib/i18n'
+import { useLanguage, type AppLanguage, translateOption } from '@/lib/i18n'
 
 export const Route = createFileRoute('/app/profile')({
   component: ProfilePage,
@@ -29,11 +29,11 @@ function ProfilePage() {
     if (!file) return
     setAvatarError(null)
     if (!file.type.startsWith('image/')) {
-      setAvatarError('اختار ملف صورة فقط.')
+      setAvatarError((language === 'en' ? 'Choose an image file only.' : language === 'ku' ? 'تەنها وێنە هەڵبژێرە.' : 'اختار ملف صورة فقط.'))
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      setAvatarError('حجم الصورة لازم يكون 5 ميغابايت أو أقل.')
+      setAvatarError((language === 'en' ? 'Image must be 5 MB or smaller.' : language === 'ku' ? 'قەبارەی وێنە دەبێت ٥ مێگابایت یان کەمتر بێت.' : 'حجم الصورة لازم يكون 5 ميغابايت أو أقل.'))
       return
     }
     setAvatarLoading(true)
@@ -48,7 +48,7 @@ function ProfilePage() {
       const saved = await saveMyAvatar({ storageId: storagePath })
       if (!saved.ok) throw new Error(saved.message)
     } catch (error) {
-      setAvatarError(error instanceof Error ? error.message : 'تعذر رفع الصورة.')
+      setAvatarError(error instanceof Error ? error.message : (language === 'en' ? 'Could not upload the image.' : language === 'ku' ? 'نەتوانرا وێنەکە بار بکرێت.' : 'تعذر رفع الصورة.'))
     } finally {
       setAvatarLoading(false)
     }
@@ -71,7 +71,7 @@ function ProfilePage() {
 
   const backButton = (
     <Button type="button" variant="ghost" onClick={() => setSection('home')}>
-      ← رجوع إلى حسابي
+      ← {t('backProfile')}
     </Button>
   )
 
@@ -82,7 +82,7 @@ function ProfilePage() {
         <div className="rounded-2xl border border-border bg-card p-5 text-center">
           {avatar}
           <label className="mt-4 inline-flex cursor-pointer items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            {avatarLoading ? 'جاري رفع الصورة...' : profile.avatarUrl ? t('changePhoto') : t('uploadPhoto')}
+            {avatarLoading ? (language === 'en' ? 'Uploading photo...' : language === 'ku' ? 'وێنە بار دەکرێت...' : 'جاري رفع الصورة...') : profile.avatarUrl ? t('changePhoto') : t('uploadPhoto')}
             <input type="file" accept="image/*" className="sr-only" disabled={avatarLoading} onChange={(event) => {
               const file = event.currentTarget.files?.[0]
               void uploadAvatar(file)
@@ -163,20 +163,20 @@ function ProfilePage() {
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         {[
-          { label: 'الاسم', value: profile.name, visible: true },
-          { label: 'الجنس', value: profile.gender === 'male' ? 'ذكر' : 'أنثى', visible: true },
-          { label: 'العمر', value: `${profile.age} سنة`, visible: true },
-          { label: 'المحافظة / المدينة', value: profile.city, visible: true },
-          { label: 'المستوى الدراسي', value: profile.education || 'غير محدد', visible: profile.showEducation === true },
-          { label: 'العمل', value: profile.job || 'غير محدد', visible: profile.showJob === true },
-          { label: 'الهدف', value: profile.goal === 'marriage' ? 'زواج' : 'تعارف', visible: profile.showGoal === true },
-          { label: 'الاهتمامات', value: profile.interests.length ? profile.interests.join('، ') : 'لم تُحدد', visible: profile.showInterests === true },
+          { label: t('firstName'), value: profile.name, visible: true },
+          { label: t('gender'), value: profile.gender === 'male' ? t('male') : t('female'), visible: true },
+          { label: t('age'), value: `${profile.age}`, visible: true },
+          { label: t('governorate') + ' / ' + t('city'), value: translateOption(profile.city, language), visible: true },
+          { label: t('education'), value: translateOption(profile.education || 'غير محدد', language), visible: profile.showEducation === true },
+          { label: t('job'), value: profile.job || 'غير محدد', visible: profile.showJob === true },
+          { label: t('goalLabel'), value: profile.goal === 'marriage' ? t('marriage') : t('acquaintance'), visible: profile.showGoal === true },
+          { label: t('interests'), value: profile.interests.length ? profile.interests.map((i) => translateOption(i, language)).join(language === 'en' ? ', ' : '، ') : '—', visible: profile.showInterests === true },
         ].map((row) => (
           <div key={row.label} className="flex flex-col gap-2 border-b border-border p-4 last:border-0">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-semibold">{row.label}</span>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${row.visible ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-secondary text-muted-foreground'}`}>
-                {row.visible ? 'ظهور للعام' : 'أنا فقط'}
+                {row.visible ? t('public') : t('private')}
               </span>
             </div>
             <span className="text-sm leading-relaxed text-foreground">{row.value}</span>

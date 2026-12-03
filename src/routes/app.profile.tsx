@@ -112,7 +112,7 @@ function ProfilePage() {
             showEducation: profile.showEducation,
             showGoal: profile.showGoal,
           }}
-          submitLabel="حفظ التعديلات"
+          submitLabel={t('save')}
           onSaved={() => setSection('home')}
         />
       </section>

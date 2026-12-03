@@ -97,6 +97,7 @@ function ProfilePage() {
             name: profile.name,
             gender: profile.gender,
             age: profile.age,
+            birthDate: profile.birthDate,
             city: profile.governorate || profile.city,
             education: profile.education,
             job: profile.job,

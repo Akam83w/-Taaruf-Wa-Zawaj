@@ -7,6 +7,7 @@ import { ProfileForm } from '@/components/profile-form'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/lib/i18n'
 import siteMetadata from '../metadata.json'
+import { LanguageSwitcher } from '@/components/language-switcher'
 
 const appMeta = siteMetadata['/app']
 export const Route = createFileRoute('/app')({
@@ -36,7 +37,7 @@ function ProfileGate() {
   const activeProps = { className: `${base} text-primary` }
   const inactiveProps = { className: `${base} text-muted-foreground` }
   return <div className="min-h-screen bg-background pb-20 text-foreground">
-    <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3"><span className="text-xl font-extrabold text-primary">نصيب</span><span className="text-sm text-muted-foreground">{t('hello')} {profile.name}</span></div></header>
+    <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3"><span className="text-xl font-extrabold text-primary">نصيب</span><div className="flex items-center gap-2"><LanguageSwitcher compact /><span className="text-sm text-muted-foreground">{t('hello')} {profile.name}</span></div></div></header>
     <main className="mx-auto max-w-xl px-4 py-5"><Outlet /></main>
     <nav className="fixed inset-x-0 bottom-0 border-t border-border bg-card"><div className="mx-auto flex max-w-xl">
       <Link to="/app" activeOptions={{ exact: true }} activeProps={activeProps} inactiveProps={inactiveProps}>{t('recommendations')}</Link>

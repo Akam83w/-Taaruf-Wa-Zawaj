@@ -71,8 +71,6 @@ export interface FileRoutesByFullPath {
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
-  '/app/blocked': typeof AppBlockedRoute
-  '/app/blocked': typeof AppBlockedRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -82,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
+  '/app/blocked': typeof AppBlockedRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app': typeof AppIndexRoute
@@ -93,6 +92,7 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
+  '/app/blocked': typeof AppBlockedRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -106,8 +106,6 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/chats'
     | '/app/blocked'
-    | '/app/blocked'
-    | '/app/blocked'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'
@@ -117,6 +115,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app/admin'
     | '/app/chats'
+    | '/app/blocked'
     | '/app/profile'
     | '/app/subscribe'
     | '/app'
@@ -127,6 +126,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/admin'
     | '/app/chats'
+    | '/app/blocked'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'

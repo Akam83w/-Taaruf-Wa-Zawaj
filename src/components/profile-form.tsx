@@ -277,7 +277,7 @@ export function ProfileForm({
           <option value="">{t('choose')}</option>
           {EDUCATION.map((e) => (
             <option key={e} value={e}>
-              {e}
+              {translateOption(e, language)}
             </option>
           ))}
         </select>
@@ -308,7 +308,7 @@ export function ProfileForm({
         <div className="flex flex-wrap gap-2">
           {INTERESTS.map((i) => (
             <Chip key={i} selected={form.interests.includes(i)} onClick={() => toggleInterest(i)}>
-              {i}
+              {translateOption(i, language)}
             </Chip>
           ))}
         </div>
@@ -318,11 +318,11 @@ export function ProfileForm({
         <h3 className="font-bold">{t('privacy')}</h3>
         <p className="text-xs leading-relaxed text-muted-foreground">{t('privacyHint')}</p>
         {([
-          ['showInterests', 'الاهتمامات'],
-          ['showBio', 'النبذة عني'],
-          ['showJob', 'العمل'],
-          ['showEducation', 'المستوى الدراسي'],
-          ['showGoal', 'الهدف من التطبيق'],
+          ['showInterests', t('interests')],
+          ['showBio', t('bio')],
+          ['showJob', t('job')],
+          ['showEducation', t('education')],
+          ['showGoal', t('goalLabel')],
         ] as const).map(([key, label]) => (
           <label key={key} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-3 text-sm">
             <span className="font-medium">{label}</span>

@@ -439,7 +439,7 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const bio = String(args.bio ?? '').trim()
     if (!args.confirmed) return fail('NOT_CONFIRMED', 'لازم تؤكد أنك مقيم في العراق وعمرك 18 فأكثر.')
     if (name.length < 1 || name.length > 30) return fail('BAD_NAME', 'الاسم لازم يكون بين 1 و30 حرف.')
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) || !exactBirthDate || Number.isNaN(birth.getTime()) || birthDate > todayLocal || age < 18 || age > 70) return fail('BAD_AGE', 'أدخل تاريخ ميلاد صحيحاً، ويجب أن يكون عمرك بين 18 و70 سنة.')
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || !exactBirthDate || Number.isNaN(birth.getTime()) || birthDate > todayLocal || age < 18 || age > 70) return fail('BAD_AGE', 'أدخل تاريخ ميلاد صحيحاً، ويجب أن يكون عمرك بين 18 و70 سنة.')
     if (bio.length > 300) return fail('BAD_BIO', 'النبذة لازم تكون أقل من 300 حرف.')
     if (!Object.hasOwn(EDUCATION_TO_DB, args.education)) return fail('BAD_EDUCATION', 'اختر المستوى الدراسي من القائمة.')
     if (!Number.isInteger(args.minAge) || !Number.isInteger(args.maxAge) || args.minAge < 18 || args.maxAge < args.minAge || args.maxAge > 80) return fail('BAD_RANGE', 'نطاق العمر المطلوب غير صحيح.')

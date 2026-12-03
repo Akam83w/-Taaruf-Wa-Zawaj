@@ -176,6 +176,9 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const matches = candidates.flatMap((candidate: any) => {
       const result = scoreMatch(mine, candidate)
       if (!result || candidate.suspended) return []
+      // Apply the current member's saved partner preferences before ranking.
+      if (candidate.age < mine.minAge || candidate.age > mine.maxAge) return []
+      if (mine.sameCityOnly && candidate.city !== mine.city) return []
       return [{
         userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city, governorate: candidate.governorate,
         avatarUrl: candidate.avatarUrl,
@@ -298,11 +301,11 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (unlocked.error) throw unlocked.error
     if (!unlocked.data) return fail('SUBSCRIPTION_REQUIRED', 'انتهى اشتراك صاحب بدء المحادثة، لذلك توقفت المحادثة للطرفين. جدّد الاشتراك لبدء محادثات جديدة.')
     const { data: messages, error: messageError } = await supabase.from('app_messages').select('*')
-      .eq('conversation_id', c.id).order('created_at', { ascending: true }).limit(200)
+      .eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(200)
     if (messageError) throw messageError
     return ok({
       otherUserId, otherName: c.user_low === user.id ? c.name_high : c.name_low,
-      messages: (messages || []).map((m: any) => ({
+      messages: (messages || []).reverse().map((m: any) => ({
         id: m.id, mine: m.sender_id === user.id, text: m.body, at: new Date(m.created_at).getTime(),
       })),
     })

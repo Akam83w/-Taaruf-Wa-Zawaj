@@ -230,7 +230,7 @@ export function ProfileForm({
           {t('gender')} {genderLocked && <span className="text-muted-foreground">({t('cannotChange')})</span>}
         </span>
         <div className="flex gap-2">
-          {(Object.keys(GENDER_LABEL) as Gender[]).map((g) => (
+          {(['male', 'female'] as Gender[]).map((g) => (
             <Chip
               key={g}
               disabled={genderLocked}
@@ -295,7 +295,7 @@ export function ProfileForm({
       <div className="space-y-1.5">
         <span className="text-sm font-medium">{t('whatLookingFor')}</span>
         <div className="flex gap-2">
-          {(Object.keys(GOAL_LABEL) as Goal[]).map((g) => (
+          {(['marriage', 'acquaintance'] as Goal[]).map((g) => (
             <Chip key={g} selected={form.goal === g} onClick={() => update('goal', g)}>
               {g === 'marriage' ? t('marriage') : t('acquaintance')}
             </Chip>

@@ -352,8 +352,9 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const user = await currentUser()
     if (user.id === args.otherUserId) return fail('SELF', 'ما تكدر تختار نفسك.')
     if (!['like', 'pass', 'super_like'].includes(args.action)) return fail('BAD_ACTION', 'اختيار غير صحيح.')
-    const other = await profileRow(args.otherUserId)
-    if (!other) return fail('NOT_FOUND', 'هذا الملف غير موجود.')
+    const [mine, other] = await Promise.all([profileRow(user.id), profileRow(args.otherUserId)])
+    if (!other || !mine) return fail('NOT_FOUND', 'هذا الملف غير موجود.')
+    if (mine.gender === other.gender) return fail('NOT_ALLOWED', 'الإعجاب متاح للملفات المتوافقة فقط.')
     const { error } = await supabase.from('likes').upsert({
       from_user: user.id, to_user: args.otherUserId, action: args.action,
     }, { onConflict: 'from_user,to_user' })

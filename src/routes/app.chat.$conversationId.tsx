@@ -83,7 +83,7 @@ function ChatPage() {
     if (!window.confirm(t('blockConfirm'))) return
     try {
       const res = await block({ otherUserId })
-      if (res.ok) await navigate({ to: '/app/chats' })
+      if (res.ok) await navigate({ to: '/app/blocked' })
       else setError(res.message)
     } catch {
       setError(t('blockError'))

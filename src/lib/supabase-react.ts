@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { cityToGovernorate } from '@/lib/matching'
 
 type AnyArgs = Record<string, any>
 type Result = { ok: true; [key: string]: any } | { ok: false; code: string; message: string }
@@ -59,6 +60,7 @@ async function mapProfile(row: any, own = false) {
     gender: row.gender,
     age: ageFromDate(row.birth_date),
     city: row.city || 'مدينة عراقية أخرى',
+    governorate: cityToGovernorate(row.city),
     education: EDUCATION_FROM_DB[row.education] || 'غير محدد',
     job: row.job_title || 'غير محدد',
     goal: row.relationship_goal === 'acquaintance' ? 'acquaintance' : 'marriage',
@@ -84,25 +86,45 @@ async function subscriptionActive(userId: string) {
   if (error) throw error
   return (data?.length ?? 0) > 0
 }
+function workCategory(value: string) {
+  const text = String(value || '').trim().toLocaleLowerCase()
+  if (!text) return ''
+  if (/طالب|طالبة|student/.test(text)) return 'student'
+  if (/لا أعمل|عاطل|بدون عمل|غير موظف|unemployed|not working/.test(text)) return 'not-working'
+  if (/غير محدد|غير معروض|none|n\\/a/.test(text)) return ''
+  return 'working'
+}
+
 function scoreMatch(me: any, other: any) {
-  if (me.gender === other.gender || other.age < me.minAge || other.age > me.maxAge ||
-      me.age < other.minAge || me.age > other.maxAge) return null
-  const sameCity = me.city === other.city
-  if ((me.sameCityOnly || other.sameCityOnly) && !sameCity) return null
-  let score = 40
+  if (me.gender === other.gender) return null
+  let score = 0
   const reasons: string[] = []
-  if (me.showGoal && other.showGoal && me.goal === other.goal) {
-    score += 20; reasons.push(me.goal === 'marriage' ? 'نفس الهدف: زواج' : 'نفس الهدف: تعارف')
+  if (me.governorate && me.governorate === other.governorate) {
+    score += 40
+    reasons.push('من نفس المحافظة')
   }
-  if (sameCity) { score += 15; reasons.push(`من نفس المدينة (${me.city})`) }
+  const myWork = me.showJob && other.showJob ? workCategory(me.job) : ''
+  const theirWork = me.showJob && other.showJob ? workCategory(other.job) : ''
+  if (myWork && theirWork && myWork === theirWork) {
+    score += 30
+    reasons.push(myWork === 'student' ? 'كلاكما طالبان' : myWork === 'working' ? 'نفس فئة العمل' : 'نفس الحالة المهنية')
+  }
   const educationOrder = ['ابتدائية', 'متوسطة', 'إعدادية', 'دبلوم', 'بكالوريوس', 'دراسات عليا']
-  const distance = Math.abs(educationOrder.indexOf(me.education) - educationOrder.indexOf(other.education))
-  if (distance === 0) { score += 10; reasons.push('نفس المستوى الدراسي') }
-  else if (distance === 1) { score += 6; reasons.push('مستوى دراسي متقارب') }
-  const shared = me.showInterests && other.showInterests
-    ? other.interests.filter((x: string) => me.interests.includes(x)) : []
-  if (shared.length) { score += Math.min(shared.length, 3) * 5; reasons.push(`اهتمامات مشتركة: ${shared.join('، ')}`) }
-  return { score: Math.min(score, 100), reasons }
+  const mine = me.showEducation ? educationOrder.indexOf(me.education) : -1
+  const theirs = other.showEducation ? educationOrder.indexOf(other.education) : -1
+  if (mine >= 0 && theirs >= 0) {
+    const distance = Math.abs(mine - theirs)
+    if (distance === 0) {
+      score += 30
+      reasons.push('نفس التحصيل الدراسي')
+    } else if (distance === 1) {
+      score += 20
+      reasons.push('تحصيل دراسي متقارب')
+    } else {
+      score += 10
+    }
+  }
+  return { score, reasons }
 }
 
 async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
@@ -124,7 +146,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const mine = await mapProfile(mineRow, true)
     if (mine.suspended) return fail('SUSPENDED', 'حسابك موقوف.')
     const [{ data, error }, { data: outgoing, error: likesError }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300),
+      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(1000),
       supabase.from('likes').select('to_user,action').eq('from_user', user.id),
     ])
     if (error) throw error
@@ -135,7 +157,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
       const result = scoreMatch(mine, candidate)
       if (!result || candidate.suspended) return []
       return [{
-        userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city,
+        userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city, governorate: candidate.governorate,
         avatarUrl: candidate.avatarUrl,
         education: candidate.showEducation ? candidate.education : 'غير معروض',
         job: candidate.showJob ? candidate.job : 'غير معروض',
@@ -144,7 +166,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
         bio: candidate.showBio ? candidate.bio : 'غير معروض',
         score: result.score, reasons: result.reasons,
       }]
-    }).sort((a: any, b: any) => b.score - a.score).slice(0, 50)
+    }).sort((a: any, b: any) => b.score - a.score)
     return ok({ matches })
   }
   if (path === 'likes.list') {

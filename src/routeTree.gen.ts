@@ -83,8 +83,6 @@ export interface FileRoutesByFullPath {
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
   '/app/verification': typeof AppVerificationRoute
-  '/app/verification': typeof AppVerificationRoute
-  '/app/verification': typeof AppVerificationRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -98,6 +96,7 @@ export interface FileRoutesByTo {
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
+  '/app/verification': typeof AppVerificationRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app': typeof AppIndexRoute
@@ -113,6 +112,7 @@ export interface FileRoutesById {
   '/app/admin': typeof AppAdminRoute
   '/app/chats': typeof AppChatsRoute
   '/app/blocked': typeof AppBlockedRoute
+  '/app/verification': typeof AppVerificationRoute
   '/app/profile': typeof AppProfileRoute
   '/app/subscribe': typeof AppSubscribeRoute
   '/app/': typeof AppIndexRoute
@@ -130,8 +130,6 @@ export interface FileRouteTypes {
     | '/app/chats'
     | '/app/blocked'
     | '/app/verification'
-    | '/app/verification'
-    | '/app/verification'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'
@@ -145,6 +143,7 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/chats'
     | '/app/blocked'
+    | '/app/verification'
     | '/app/profile'
     | '/app/subscribe'
     | '/app'
@@ -159,6 +158,7 @@ export interface FileRouteTypes {
     | '/app/admin'
     | '/app/chats'
     | '/app/blocked'
+    | '/app/verification'
     | '/app/profile'
     | '/app/subscribe'
     | '/app/'

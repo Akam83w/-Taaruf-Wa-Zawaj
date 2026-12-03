@@ -5,8 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useLanguage } from '@/lib/i18n'
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { supabase } from '@/lib/supabase'
 
-type AuthMode = 'login' | 'register'
+type AuthMode = 'login' | 'register' | 'forgot'
 
 function getAuthErrorMessage(error: unknown, mode: AuthMode) {
   const code = error instanceof Error ? error.message : ''
@@ -27,6 +28,7 @@ export function SignInForm() {
   const [mode, setMode] = useState<AuthMode>('login')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [success, setSuccess] = useState<string | null>(null)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -37,6 +39,14 @@ export function SignInForm() {
     try {
       if (mode === 'register') {
         await signUp(formData)
+      } else if (mode === 'forgot') {
+        const email = String(formData.get('email') ?? '').trim().toLowerCase()
+        if (!email) throw new Error('EMAIL_REQUIRED')
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        if (error) throw error
+        setSuccess('إذا كان البريد مسجلاً، ستصلك رسالة تتضمن رابط إعادة تعيين كلمة المرور.')
       } else {
         await signIn(formData)
       }
@@ -52,6 +62,7 @@ export function SignInForm() {
   function changeMode(nextMode: AuthMode) {
     setMode(nextMode)
     setError(null)
+    setSuccess(null)
   }
 
   return (
@@ -60,7 +71,7 @@ export function SignInForm() {
         <div className="flex justify-end"><LanguageSwitcher compact /></div>
         <div className="space-y-1 text-center">
           <p className="text-2xl font-extrabold text-primary">نصيب</p>
-          <h1 className="text-lg font-bold">{mode === 'register' ? t('register') : t('signIn')}</h1>
+          <h1 className="text-lg font-bold">{mode === 'register' ? t('register') : mode === 'forgot' ? 'استعادة كلمة المرور' : t('signIn')}</h1>
           <p className="text-sm text-muted-foreground">
             {t('loginIntro')}
           </p>
@@ -75,6 +86,7 @@ export function SignInForm() {
           </Button>
         </div>
 
+        {success && <p role="status" className="rounded-xl bg-secondary p-3 text-sm">{success}</p>}
         {error && (
           <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-medium text-destructive">
             {error}
@@ -86,16 +98,22 @@ export function SignInForm() {
             <label htmlFor="auth-email" className="text-sm font-medium">{t('email')}</label>
             <Input id="auth-email" name="email" type="email" dir="ltr" placeholder="you@example.com" required disabled={isLoading} autoComplete="email" />
           </div>
-          <div className="space-y-1">
+          {mode !== 'forgot' && <div className="space-y-1">
             <label htmlFor="auth-password" className="text-sm font-medium">{t('password')}</label>
             <Input id="auth-password" name="password" type="password" dir="ltr" placeholder={t('passwordHint')} minLength={8} required disabled={isLoading} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} />
-          </div>
+          </div>}
+          {mode === 'register' && <label className="flex items-start gap-2 text-xs leading-relaxed">
+            <input type="checkbox" required className="mt-1" />
+            <span>أوافق على <Link to="/terms" className="text-primary underline">شروط الاستخدام</Link> و<Link to="/privacy" className="text-primary underline">سياسة الخصوصية</Link>.</span>
+          </label>}
           <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
             {isLoading
               ? t('wait')
-              : mode === 'register' ? t('register') : t('enter')}
+              : mode === 'register' ? t('register') : mode === 'forgot' ? 'إرسال رابط الاستعادة' : t('enter')}
           </Button>
         </form>
+        {mode === 'login' && <button type="button" className="w-full text-center text-sm text-primary underline" onClick={() => changeMode('forgot')}>نسيت كلمة المرور؟</button>}
+        {mode === 'forgot' && <button type="button" className="w-full text-center text-sm text-primary underline" onClick={() => changeMode('login')}>العودة لتسجيل الدخول</button>}
 
         <Link to="/" className="block text-center text-sm text-muted-foreground underline">
           {t('home')}

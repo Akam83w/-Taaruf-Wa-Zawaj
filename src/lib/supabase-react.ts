@@ -123,14 +123,20 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (!mineRow) return fail('NO_PROFILE', 'أكمل ملفك الشخصي أولاً.')
     const mine = await mapProfile(mineRow, true)
     if (mine.suspended) return fail('SUSPENDED', 'حسابك موقوف.')
-    const { data, error } = await supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300)
+    const [{ data, error }, { data: outgoing, error: likesError }] = await Promise.all([
+      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300),
+      supabase.from('likes').select('to_user,action').eq('from_user', user.id),
+    ])
     if (error) throw error
-    const candidates = await Promise.all((data || []).map((row: any) => mapProfile(row)))
+    if (likesError) throw likesError
+    const seen = new Set((outgoing || []).map((item: any) => item.to_user))
+    const candidates = await Promise.all((data || []).filter((row: any) => !seen.has(row.user_id)).map((row: any) => mapProfile(row)))
     const matches = candidates.flatMap((candidate: any) => {
       const result = scoreMatch(mine, candidate)
       if (!result || candidate.suspended) return []
       return [{
         userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city,
+        avatarUrl: candidate.avatarUrl,
         education: candidate.showEducation ? candidate.education : 'غير معروض',
         job: candidate.showJob ? candidate.job : 'غير معروض',
         goal: candidate.goal, goalHidden: !candidate.showGoal,
@@ -320,6 +326,23 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (error) throw error
     return ok()
   }
+  if (path === 'likes.respond') {
+    const user = await currentUser()
+    if (user.id === args.otherUserId) return fail('SELF', 'ما تكدر تختار نفسك.')
+    if (!['like', 'pass', 'super_like'].includes(args.action)) return fail('BAD_ACTION', 'اختيار غير صحيح.')
+    const other = await profileRow(args.otherUserId)
+    if (!other) return fail('NOT_FOUND', 'هذا الملف غير موجود.')
+    const { error } = await supabase.from('likes').upsert({
+      from_user: user.id, to_user: args.otherUserId, action: args.action,
+    }, { onConflict: 'from_user,to_user' })
+    if (error) throw error
+    if (args.action === 'pass') return ok({ matched: false })
+    const [low, high] = [user.id, args.otherUserId].sort()
+    const { data: match, error: matchError } = await supabase.from('matches').select('id')
+      .eq('user_a', low).eq('user_b', high).eq('is_active', true).maybeSingle()
+    if (matchError) throw matchError
+    return ok({ matched: !!match, matchId: match?.id ?? null })
+  }
   if (path === 'chat.startConversation') {
     const user = await currentUser()
     if (user.id === args.otherUserId) return fail('SELF', 'ما تكدر تحادث نفسك.')
@@ -328,7 +351,11 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const mine = await mapProfile(mineRow, true)
     const other = await mapProfile(otherRow)
     if (mine.gender === other.gender || mine.suspended || other.suspended) return fail('NOT_ALLOWED', 'لا يمكن بدء المحادثة.')
-    if (!(await subscriptionActive(user.id))) return fail('SUBSCRIPTION_REQUIRED', 'المحادثة تحتاج اشتراكاً فعالاً.')
+    const [low, high] = [user.id, args.otherUserId].sort()
+    const { data: mutualMatch, error: matchError } = await supabase.from('matches').select('id')
+      .eq('user_a', low).eq('user_b', high).eq('is_active', true).maybeSingle()
+    if (matchError) throw matchError
+    if (!mutualMatch && !(await subscriptionActive(user.id))) return fail('SUBSCRIPTION_REQUIRED', 'لازم يصير إعجاب متبادل حتى تفتح المحادثة مجاناً، أو تفعّل اشتراكك.')
     const [low, high] = [user.id, args.otherUserId].sort()
     const { data: existing, error: lookupError } = await supabase.from('app_conversations').select('id').eq('user_low', low).eq('user_high', high).maybeSingle()
     if (lookupError) throw lookupError

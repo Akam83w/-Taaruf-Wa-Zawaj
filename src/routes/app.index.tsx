@@ -49,7 +49,7 @@ function Discover() {
       setProcessedIds((old) => new Set(old).add(person.userId))
       if (action === 'pass') setNotice({ tone: 'success', text: t('passed') })
       else if (response.matched) {
-        setNotice({ tone: 'success', text: (language === 'en' ? 'You matched with ' : language === 'ku' ? 'حەزی دوولایەنە لەگەڵ ' : 'صار إعجاب متبادل بينك وبين ') + person.name + '!' })
+        setNotice({ tone: 'success', text: (language === 'en' ? 'You matched with ' : language === 'ku' ? 'حەزی دوولایەنە لەگەڵ ' : 'صار {t('mutualLike')} بينك وبين ') + person.name + '!' })
         const conversation = await start({ otherUserId: person.userId })
         if (conversation.ok) await navigate({ to: '/app/chat/$conversationId', params: { conversationId: conversation.conversationId } })
         else setNotice({ tone: 'error', text: conversation.message })
@@ -59,31 +59,31 @@ function Discover() {
     } finally { setBusyId(null) }
   }
 
-  if (result === undefined) return <div className="grid min-h-[55vh] place-items-center"><p className="text-sm text-muted-foreground">نجهّز لك الأشخاص المناسبين…</p></div>
+  if (result === undefined) return <div className="grid min-h-[55vh] place-items-center"><p className="text-sm text-muted-foreground">{t('loading')}</p></div>
   if (!result.ok) return <p className="rounded-2xl border border-border bg-card p-5 text-sm">{result.message}</p>
 
   return (
     <section className="space-y-5">
       <div className="overflow-hidden rounded-[28px] bg-gradient-to-l from-[#6f2346] via-[#8e3158] to-[#b76b83] p-5 text-white shadow-lg">
         <div className="flex items-center justify-between gap-3"><div>
-          <p className="text-xs font-bold tracking-wide text-white/75">نصيب · رحلة البحث عن شريك</p>
-          <h1 className="mt-2 text-2xl font-extrabold">اكتشف الأشخاص</h1>
-          <p className="mt-1 text-sm text-white/80">تعارف جاد يبدأ بتوافق واحترام متبادل.</p>
+          <p className="text-xs font-bold tracking-wide text-white/75">{'Naseeb · ' + t('discoveryTagline')}</p>
+          <h1 className="mt-2 text-2xl font-extrabold">{t('discover')}</h1>
+          <p className="mt-1 text-sm text-white/80">{t('discoverSubtitle')}</p>
         </div><div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-3xl">♡</div></div>
-        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-white/85"><span className="rounded-full bg-white/15 px-3 py-1.5">إعجاب متبادل</span><span className="rounded-full bg-white/15 px-3 py-1.5">محادثة خاصة</span><span className="rounded-full bg-white/15 px-3 py-1.5">خصوصية</span></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-white/85"><span className="rounded-full bg-white/15 px-3 py-1.5">{t('mutualLike')}</span><span className="rounded-full bg-white/15 px-3 py-1.5">{t('privateChat')}</span><span className="rounded-full bg-white/15 px-3 py-1.5">{language === 'en' ? 'Privacy' : language === 'ku' ? 'تایبەتمەندی' : 'خصوصية'}</span></div>
       </div>
       <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
-        <div className="flex items-center justify-between"><h2 className="font-extrabold">تصفية النتائج</h2><button type="button" className="text-xs font-bold text-primary" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70') }}>مسح الفلاتر</button></div>
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث بالاسم أو المدينة" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+        <div className="flex items-center justify-between"><h2 className="font-extrabold">{t('filters')}</h2><button type="button" className="text-xs font-bold text-primary" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70') }}>{t('clearFilters')}</button></div>
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="{t('searchPlaceholder')}" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
         <div className="grid grid-cols-3 gap-2">
-          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">المدينة</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">كل المدن</option>{CITIES.map((item) => <option key={item} value={item}>{translateOption(item, language)}</option>)}</select></label>
-          <label className="space-y-1"><span className="text-xs font-semibold text-muted-foreground">العمر من</span><input type="number" min="18" max="70" value={minAge} onChange={(e) => setMinAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
-          <label className="col-span-2 space-y-1"><span className="text-xs font-semibold text-muted-foreground">العمر إلى</span><input type="number" min="18" max="70" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
-        </div><p className="text-xs text-muted-foreground">تظهر الملفات التي تطابق شروط العمر والتوافق المتبادل.</p>
+          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('city')}</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">{t('allCities')}</option>{CITIES.map((item) => <option key={item} value={item}>{translateOption(item, language)}</option>)}</select></label>
+          <label className="space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('minAge')}</span><input type="number" min="18" max="70" value={minAge} onChange={(e) => setMinAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
+          <label className="col-span-2 space-y-1"><span className="text-xs font-semibold text-muted-foreground">{t('maxAge')}</span><input type="number" min="18" max="70" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
+        </div><p className="text-xs text-muted-foreground">{t('matchingHint')}</p>
       </div>
       {notice && <p role="status" className={notice.tone === 'success' ? 'rounded-xl bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive'}>{notice.text}</p>}
-      <div className="flex items-center justify-between"><h2 className="font-extrabold">مقترحات تناسبك</h2><span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{visible.length} ملف</span></div>
-      {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-3xl">♡</div><h3 className="mt-4 font-extrabold">{result.matches.length === 0 ? t('noProfiles') : t('noFilterResults')}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{result.matches.length === 0 ? t('noProfilesText') : t('noResultsText')}</p><Button variant="outline" className="mt-4" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70'); setProcessedIds(new Set()) }}>إعادة ضبط البحث</Button></div> :
+      <div className="flex items-center justify-between"><h2 className="font-extrabold">{t('suggestions')}</h2><span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{visible.length} {t('profile')}</span></div>
+      {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-3xl">♡</div><h3 className="mt-4 font-extrabold">{result.matches.length === 0 ? t('noProfiles') : t('noFilterResults')}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{result.matches.length === 0 ? t('noProfilesText') : t('noResultsText')}</p><Button variant="outline" className="mt-4" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70'); setProcessedIds(new Set()) }}>{t('resetSearch')}</Button></div> :
         <div className="space-y-4">{visible.map((m) => <article key={m.userId} className="overflow-hidden rounded-[26px] border border-border bg-card shadow-sm">
           <div className="relative h-64 overflow-hidden bg-gradient-to-br from-[#f1dce4] via-[#ead5dc] to-[#d5e7e2]">
             {m.avatarUrl ? <img src={m.avatarUrl} alt={'صورة ' + m.name} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_35%,#fff8fb_0%,#ead5df_45%,#c8ded8_100%)]"><div className="grid size-32 place-items-center rounded-full border-4 border-white/80 bg-white/60 text-6xl font-extrabold text-[#8e3158] shadow-xl">{m.name.charAt(0)}</div></div>}
@@ -91,10 +91,10 @@ function Discover() {
           </div>
           <div className="space-y-4 p-4"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{m.goalHidden ? t('goalHidden') : GOAL_LABEL[m.goal]}</span>{m.education !== 'غير معروض' && <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">{m.education}</span>}{m.reasons.slice(0, 2).map((reason) => <span key={reason} className="rounded-full bg-secondary px-3 py-1.5 text-xs">{reason}</span>)}</div>
             {m.bio && m.bio !== 'غير معروض' && <p className="text-sm leading-7 text-foreground/85">{m.bio}</p>}
-            {m.interests.length > 0 && <div><p className="mb-2 text-xs font-bold text-muted-foreground">الاهتمامات</p><div className="flex flex-wrap gap-2">{m.interests.map((item) => <span key={item} className="rounded-lg border border-border px-2.5 py-1 text-xs">{item}</span>)}</div></div>}
-            {expandedId === m.userId && <div className="space-y-2 rounded-xl bg-secondary/60 p-3 text-sm"><p><strong>المدينة:</strong> {m.city}</p>{m.education !== 'غير معروض' && <p><strong>الدراسة:</strong> {m.education}</p>}{m.job !== 'غير معروض' && <p><strong>العمل:</strong> {m.job}</p>}{!m.goalHidden && <p><strong>الهدف:</strong> {m.goal === 'marriage' ? t('marriage') : t('acquaintance')}</p>}{m.bio === 'غير معروض' && <p className="text-muted-foreground">بعض المعلومات مخفية حسب إعدادات الخصوصية لصاحب الملف.</p>}</div>}
+            {m.interests.length > 0 && <div><p className="mb-2 text-xs font-bold text-muted-foreground">{t('interestsLabel')}</p><div className="flex flex-wrap gap-2">{m.interests.map((item) => <span key={item} className="rounded-lg border border-border px-2.5 py-1 text-xs">{item}</span>)}</div></div>}
+            {expandedId === m.userId && <div className="space-y-2 rounded-xl bg-secondary/60 p-3 text-sm"><p><strong>{t('city')}:</strong> {m.city}</p>{m.education !== 'غير معروض' && <p><strong>{t('educationLabel')}:</strong> {m.education}</p>}{m.job !== 'غير معروض' && <p><strong>{t('job')}:</strong> {m.job}</p>}{!m.goalHidden && <p><strong>{t('goalLabel')}:</strong> {m.goal === 'marriage' ? t('marriage') : t('acquaintance')}</p>}{m.bio === 'غير معروض' && <p className="text-muted-foreground">بعض المعلومات مخفية حسب إعدادات ال{language === 'en' ? 'Privacy' : language === 'ku' ? 'تایبەتمەندی' : 'خصوصية'} لصاحب الملف.</p>}</div>}
             <button type="button" onClick={() => setExpandedId(expandedId === m.userId ? null : m.userId)} className="w-full text-center text-sm font-bold text-primary">{expandedId === m.userId ? t('hideDetails') : t('showDetails')}</button>
-            <div className="grid grid-cols-[1fr_1.4fr] gap-3 border-t border-border pt-4"><Button variant="outline" className="h-12 rounded-xl" disabled={busyId === m.userId} onClick={() => void choose(m, 'pass')}>تخطي</Button><Button className="h-12 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busyId === m.userId} onClick={() => void choose(m, 'like')}>{busyId === m.userId ? t('justMoment') : '♡ ' + t('like')}</Button></div>
+            <div className="grid grid-cols-[1fr_1.4fr] gap-3 border-t border-border pt-4"><Button variant="outline" className="h-12 rounded-xl" disabled={busyId === m.userId} onClick={() => void choose(m, 'pass')}>{t('pass')}</Button><Button className="h-12 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busyId === m.userId} onClick={() => void choose(m, 'like')}>{busyId === m.userId ? t('justMoment') : '♡ ' + t('like')}</Button></div>
           </div></article>)}</div>}
     </section>
   )

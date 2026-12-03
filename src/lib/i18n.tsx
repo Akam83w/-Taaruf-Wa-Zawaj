@@ -1,0 +1,150 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+
+export type AppLanguage = 'ar' | 'ku' | 'en'
+type Dictionary = Record<string, string>
+
+const dictionaries: Record<AppLanguage, Dictionary> = {
+  ar: {
+    loading:'جاري التحميل...', welcome:'أهلاً بك في نصيب', completeProfile:'كمّل ملفك الشخصي حتى نرشّح لك أشخاصاً مناسبين. التسجيل والترشيحات مجانية.',
+    saveStart:'احفظ وابدأ', logout:'تسجيل الخروج', suspended:'حسابك موقوف', suspendedText:'تم إيقاف هذا الحساب بسبب مخالفة شروط الاستخدام.',
+    hello:'أهلاً', recommendations:'ترشيحات', likes:'الإعجابات', chats:'محادثات', subscription:'الاشتراك', myAccount:'حسابي', admin:'الإدارة',
+    language:'لغة التطبيق', arabic:'العربية', kurdish:'الكردية', english:'الإنجليزية', languageSaved:'تم حفظ اللغة',
+    aboutYou:'عنك', firstName:'الاسم الأول', gender:'الجنس', cannotChange:'ما يتغير بعد التسجيل', male:'ذكر', female:'أنثى', age:'العمر',
+    governorate:'المحافظة', city:'المدينة / القضاء', choose:'اختر', education:'المستوى الدراسي', job:'العمل', whatLookingFor:'شنو تدور؟',
+    marriage:'زواج', acquaintance:'تعارف', interests:'اهتماماتك', privacy:'خصوصية معلوماتي', privacyHint:'فعّل فقط المعلومات التي تسمح للآخرين برؤيتها في ملفك. كل الخيارات مخفية افتراضياً.',
+    public:'ظهور للعام', private:'أنا فقط', bio:'نبذة عنك (اختياري)', bioPlaceholder:'اكتب بسطرين شخصيتك وشنو تدور بالشريك. لا تكتب رقم هاتفك أو عنوانك.',
+    desiredPartner:'الشخص المطلوب', ageFrom:'من عمر', ageTo:'إلى عمر', sameCity:'أريد من نفس مدينتي فقط', confirm:'أؤكد أني أقيم في العراق وعمري 18 سنة فأكثر، وأن معلوماتي صحيحة.',
+    chooseGender:'اختر الجنس.', chooseGoal:'اختر هدفك: زواج أو تعارف.', chooseCity:'اختر المحافظة والمدينة.', chooseEducation:'اختر المستوى الدراسي.',
+    save:'حفظ', saving:'جاري الحفظ...', saved:'تم الحفظ.', editProfile:'تعديل معلوماتي', settings:'الإعدادات', accountSettings:'إعدادات الحساب والبريد الإلكتروني',
+    email:'البريد الإلكتروني', discover:'اكتشف الأشخاص', discoveryTagline:'رحلة البحث عن شريك', discoverSubtitle:'تعارف جاد يبدأ بتوافق واحترام متبادل.',
+    mutualLike:'إعجاب متبادل', privateChat:'محادثة خاصة', filters:'تصفية النتائج', clearFilters:'مسح الفلاتر', searchPlaceholder:'ابحث بالاسم أو المدينة',
+    allCities:'كل المدن', minAge:'العمر من', maxAge:'العمر إلى', matchingHint:'تظهر الملفات التي تطابق شروط العمر والتوافق المتبادل.',
+    suggestions:'مقترحات تناسبك', profile:'ملف', noProfiles:'بعد ما عدنا ملفات مناسبة', noFilterResults:'ماكو نتائج بهالفلاتر',
+    noProfilesText:'لما ينضم أشخاص جدد وتكتمل ملفاتهم، راح تظهر هنا. ما نعرض حسابات وهمية أو بيانات تجريبية.',
+    noResultsText:'غيّر المدينة أو وسّع نطاق العمر حتى تشوف نتائج أكثر.', resetSearch:'إعادة ضبط البحث', pass:'تخطي', like:'إعجاب',
+    hideDetails:'إخفاء التفاصيل', showDetails:'عرض كل التفاصيل', goalHidden:'الهدف غير معلن', educationLabel:'الدراسة', goalLabel:'الهدف',
+    interestsLabel:'الاهتمامات', justMoment:'لحظة…', passed:'تم تخطي الملف.', likesSent:'تم إرسال إعجابك.', compatibility:'توافق',
+    likesSubtitle:'اعرف من مهتم بملفك، وتواصلوا لما يصير الإعجاب متبادلاً.', received:'وصلتني', sent:'أرسلتها',
+    noIncoming:'ما وصلتك إعجابات بعد', noOutgoing:'ما أرسلت إعجابات بعد', completeAndInteract:'كمّل ملفك وتفاعل مع الأشخاص حتى تزيد فرص التوافق.',
+    goDiscover:'ارجع إلى صفحة اكتشف الأشخاص وأرسل إعجابك لمن يناسبك.', waiting:'بانتظار الإعجاب المتبادل', passedStatus:'تم التخطي',
+    yourChats:'محادثاتك', noChats:'ما عندك محادثات بعد. افتح "ترشيحات" وابدأ محادثة مع شخص يناسبك.',
+    lockedChat:'فعّل الاشتراك لقراءة المحادثة', locked:'مقفلة', startGreeting:'ابدأ بالسلام',
+    subscriptionText:'التسجيل والترشيحات مجانية. المحادثة تحتاج اشتراكاً فعالاً.', chatFree:'المحادثة مجانية حالياً.',
+    noSubscription:'ما عندك اشتراك فعّال.', payment:'الدفع عبر كي كارد', paymentSoon:'الدفع عبر كي كارد قيد التجهيز وسيتفعّل قريباً. ما تحتاج تدفع الآن.',
+    payer:'اسم صاحب التحويل', transaction:'رقم العملية في إيصال SuperQi', receipt:'صورة وصل التحويل أو ملف PDF (اختياري)',
+    sendPayment:'أرسلت المبلغ، أرسل الطلب', sending:'جاري الإرسال...', pending:'طلبك قيد المراجعة. سيتفعّل اشتراكك بعد التأكد من التحويل.',
+    profileTitle:'ملفك الشخصي في نصيب', aboutMe:'نبذة عني', noBio:'لا توجد نبذة حالياً', publicVisibility:'ظهور للعام',
+    changePhoto:'تغيير صورة الملف الشخصي', uploadPhoto:'تحميل صورة للملف الشخصي', photoHint:'صورة بصيغة JPG أو PNG أو WebP، بحد أقصى 5 ميغابايت',
+    backProfile:'رجوع إلى حسابي', accountEmail:'البريد الإلكتروني', signIn:'تسجيل الدخول', register:'إنشاء حساب جديد', newAccount:'حساب جديد',
+    password:'كلمة المرور', passwordHint:'8 أحرف أو أكثر', loginIntro:'سجّل بإيميلك وكلمة المرور. ماكو رمز تحقق ولا رسالة بريد بهالمرحلة التجريبية.',
+    enter:'دخول', wait:'لحظة، جاري المعالجة...', home:'الرجوع للصفحة الرئيسية',
+    maleLabel:'ذكر', femaleLabel:'أنثى', cityOther:'مدينة عراقية أخرى', profileSaved:'تم الحفظ بنجاح'
+  },
+  ku: {
+    loading:'بارکردن...', welcome:'بەخێربێیت بۆ نەسیب', completeProfile:'پرۆفایلەکەت تەواو بکە بۆ ئەوەی کەسانی گونجاوت پێشنیار بکەین. تۆمارکردن و پێشنیارەکان بەخۆڕایین.',
+    saveStart:'پاشەکەوت بکە و دەست پێ بکە', logout:'چوونەدەرەوە', suspended:'هەژمارەکەت ڕاگیراوە', suspendedText:'ئەم هەژمارە بەهۆی پێشێلکردنی مەرجەکان ڕاگیراوە.',
+    hello:'بەخێربێیت', recommendations:'پێشنیارەکان', likes:'حەزەکان', chats:'چاتەکان', subscription:'بەشداری', myAccount:'هەژمارەکەم', admin:'بەڕێوەبردن',
+    language:'زمانی ئەپ', arabic:'عەرەبی', kurdish:'کوردی', english:'ئینگلیزی', languageSaved:'زمانەکە پاشەکەوت کرا',
+    aboutYou:'دەربارەی تۆ', firstName:'ناوی یەکەم', gender:'ڕەگەز', cannotChange:'دوای تۆمارکردن ناگۆڕدرێت', male:'نێر', female:'مێ', age:'تەمەن',
+    governorate:'پارێزگا', city:'شار / قەزا', choose:'هەڵبژێرە', education:'ئاستی خوێندن', job:'کار', whatLookingFor:'بەدوای چی دەگەڕێیت؟',
+    marriage:'هاوسەرگیری', acquaintance:'ناسین', interests:'حەزەکانت', privacy:'تایبەتمەندی زانیارییەکانم', privacyHint:'تەنها ئەو زانیارییانە پیشان بدە کە ڕێگە دەدەیت کەسانی تر بیبینن. هەموو هەڵبژاردەکان لە بنەڕەتدا شاراون.',
+    public:'بۆ هەمووان دیارە', private:'تەنها من', bio:'دەربارەی خۆت (ئارەزوومەندانە)', bioPlaceholder:'بە دوو دێڕ کەسایەتی خۆت و ئەوەی لە هاوبەشەکەت دەوێت بنووسە. ژمارەی تەلەفۆن یان ناونیشان مەنووسە.',
+    desiredPartner:'هاوبەشی داواکراو', ageFrom:'لە تەمەنی', ageTo:'تا تەمەنی', sameCity:'تەنها لە هەمان شارم دەوێت', confirm:'پشتڕاست دەکەمەوە لە عێراق دەژیم و تەمەنم ١٨ ساڵ یان زیاترە و زانیارییەکانم ڕاستن.',
+    chooseGender:'ڕەگەز هەڵبژێرە.', chooseGoal:'ئامانجەکەت هەڵبژێرە: هاوسەرگیری یان ناسین.', chooseCity:'پارێزگا و شار هەڵبژێرە.', chooseEducation:'ئاستی خوێندن هەڵبژێرە.',
+    save:'پاشەکەوتکردن', saving:'پاشەکەوت دەکرێت...', saved:'پاشەکەوت کرا.', editProfile:'دەستکاری زانیارییەکانم', settings:'ڕێکخستنەکان', accountSettings:'ڕێکخستنی هەژمار و ئیمەیڵ',
+    email:'ئیمەیڵ', discover:'کەسان بدۆزەرەوە', discoveryTagline:'گەڕان بەدوای هاوبەش', discoverSubtitle:'ناسینێکی جدی بە گونجانی و ڕێزگرتنی دوولایەنە دەست پێ دەکات.',
+    mutualLike:'حەزی دوولایەنە', privateChat:'چاتی تایبەت', filters:'پاڵاوتنی ئەنجامەکان', clearFilters:'پاککردنەوەی پاڵاوتنەکان', searchPlaceholder:'بە ناو یان شار بگەڕێ',
+    allCities:'هەموو شارەکان', minAge:'تەمەن لە', maxAge:'تەمەن تا', matchingHint:'ئەو پرۆفایلانە پیشان دەدرێن کە لەگەڵ مەرجی تەمەن و گونجان دەگونجێن.',
+    suggestions:'پێشنیارە گونجاوەکان', profile:'پرۆفایل', noProfiles:'هێشتا پرۆفایلی گونجاومان نییە', noFilterResults:'هیچ ئەنجامێک لەم پاڵاوتنانەدا نییە',
+    noProfilesText:'کاتێک کەسانی نوێ تۆمار ببن و پرۆفایلەکانیان تەواو بکەن، لێرە دەردەکەون. هەژماری ساختە پیشان نادەین.',
+    noResultsText:'شار بگۆڕە یان مەودای تەمەن فراوان بکە بۆ بینینی ئەنجامی زیاتر.', resetSearch:'ڕێکخستنەوەی گەڕان', pass:'تێپەڕاندن', like:'حەز',
+    hideDetails:'شاردنەوەی وردەکارییەکان', showDetails:'بینینی هەموو وردەکارییەکان', goalHidden:'ئامانج دیار نییە', educationLabel:'خوێندن', goalLabel:'ئامانج',
+    interestsLabel:'حەزەکان', justMoment:'چاوەڕێ بکە…', passed:'پرۆفایلەکە تێپەڕێندرا.', likesSent:'حەزەکەت نێردرا.', compatibility:'گونجان',
+    likesSubtitle:'بزانە کێ گرنگی بە پرۆفایلەکەت دەدات، و کاتێک حەزەکە دوولایەنە بوو پەیوەندی بکەن.', received:'گەیشتووەکان', sent:'نێردراوەکان',
+    noIncoming:'هێشتا هیچ حەزێکت پێ نەگەیشتووە', noOutgoing:'هێشتا هیچ حەزێکت نەناردووە', completeAndInteract:'پرۆفایلەکەت تەواو بکە و لەگەڵ کەسانی تر کارلێک بکە بۆ زیادکردنی دەرفەتی گونجان.',
+    goDiscover:'بگەڕێوە بۆ بەشی دۆزینەوە و حەز بۆ ئەو کەسانە بنێرە کە گونجاون.', waiting:'چاوەڕێی حەزی دوولایەنەیە', passedStatus:'تێپەڕێندرا',
+    yourChats:'چاتەکانت', noChats:'هێشتا چاتت نییە. بڕۆ بۆ پێشنیارەکان و لەگەڵ کەسێکی گونجاو گفتوگۆ دەست پێ بکە.',
+    lockedChat:'بەشداری چالاک بکە بۆ خوێندنەوەی چات', locked:'داخراوە', startGreeting:'بە سڵاو دەست پێ بکە',
+    subscriptionText:'تۆمارکردن و پێشنیارەکان بەخۆڕایین. چات پێویستی بە بەشدارییەکی چالاک هەیە.', chatFree:'چات ئێستا بەخۆڕاییە.',
+    noSubscription:'بەشدارییەکی چالاکت نییە.', payment:'پارەدان بە کی کارد', paymentSoon:'پارەدانی کی کارد ئامادە دەکرێت و بەم نزیکانە چالاک دەبێت. ئێستا پێویست ناکات پارە بدەیت.',
+    payer:'ناوی خاوەنی گواستنەوە', transaction:'ژمارەی مامەڵە لە پسوڵەی SuperQi', receipt:'وێنەی پسوڵە یان PDF (ئارەزوومەندانە)',
+    sendPayment:'پارەم ناردووە، داواکاری بنێرە', sending:'دەنێردرێت...', pending:'داواکارییەکەت لە پێداچوونەوەدایە. دوای پشتڕاستکردنەوەی گواستنەوە بەشدارییەکەت چالاک دەبێت.',
+    profileTitle:'پرۆفایلەکەت لە نەسیب', aboutMe:'دەربارەی من', noBio:'هێشتا هیچ زانیارییەک نییە', publicVisibility:'بۆ هەمووان دیارە',
+    changePhoto:'گۆڕینی وێنەی پرۆفایل', uploadPhoto:'بارکردنی وێنەی پرۆفایل', photoHint:'وێنەی JPG یان PNG یان WebP، زۆرترین ٥ مێگابایت',
+    backProfile:'گەڕانەوە بۆ هەژمارەکەم', accountEmail:'ئیمەیڵ', signIn:'چوونەژوورەوە', register:'دروستکردنی هەژماری نوێ', newAccount:'هەژماری نوێ',
+    password:'وشەی نهێنی', passwordHint:'٨ پیت یان زیاتر', loginIntro:'بە ئیمەیڵ و وشەی نهێنی تۆمار بکە. لەم قۆناغەدا کۆدی پشتڕاستکردنەوە یان نامەی ئیمەیڵ نییە.',
+    enter:'چوونەژوورەوە', wait:'کەمێک چاوەڕێ بکە...', home:'گەڕانەوە بۆ پەڕەی سەرەکی',
+    maleLabel:'نێر', femaleLabel:'مێ', cityOther:'شاری دیکە لە عێراق', profileSaved:'بە سەرکەوتوویی پاشەکەوت کرا'
+  },
+  en: {
+    loading:'Loading...', welcome:'Welcome to Naseeb', completeProfile:'Complete your profile so we can recommend compatible people. Registration and recommendations are free.',
+    saveStart:'Save and start', logout:'Sign out', suspended:'Your account is suspended', suspendedText:'This account was suspended for violating the terms of use.',
+    hello:'Welcome', recommendations:'Discover', likes:'Likes', chats:'Chats', subscription:'Subscription', myAccount:'My profile', admin:'Admin',
+    language:'App language', arabic:'Arabic', kurdish:'Kurdish', english:'English', languageSaved:'Language saved',
+    aboutYou:'About you', firstName:'First name', gender:'Gender', cannotChange:'Cannot be changed after registration', male:'Male', female:'Female', age:'Age',
+    governorate:'Governorate', city:'City / District', choose:'Choose', education:'Education', job:'Work', whatLookingFor:'What are you looking for?',
+    marriage:'Marriage', acquaintance:'Getting to know someone', interests:'Your interests', privacy:'Profile privacy', privacyHint:'Only enable information you allow others to see. All options are hidden by default.',
+    public:'Visible to everyone', private:'Only me', bio:'About you (optional)', bioPlaceholder:'Write a couple of lines about yourself and what you seek in a partner. Do not include your phone number or address.',
+    desiredPartner:'Your preferences', ageFrom:'Age from', ageTo:'Age to', sameCity:'Only show people from my city', confirm:'I confirm that I live in Iraq, am at least 18, and my information is accurate.',
+    chooseGender:'Please select a gender.', chooseGoal:'Choose your goal: marriage or getting to know someone.', chooseCity:'Choose a governorate and city.', chooseEducation:'Choose your education level.',
+    save:'Save', saving:'Saving...', saved:'Saved.', editProfile:'Edit my information', settings:'Settings', accountSettings:'Account and email settings',
+    email:'Email', discover:'Discover people', discoveryTagline:'Your journey to find a partner', discoverSubtitle:'Meaningful connections start with compatibility and mutual respect.',
+    mutualLike:'Mutual interest', privateChat:'Private chat', filters:'Filter results', clearFilters:'Clear filters', searchPlaceholder:'Search by name or city',
+    allCities:'All cities', minAge:'Age from', maxAge:'Age to', matchingHint:'Profiles matching your age and compatibility preferences are shown.',
+    suggestions:'Recommended for you', profile:'profiles', noProfiles:'No compatible profiles yet', noFilterResults:'No results for these filters',
+    noProfilesText:'New people will appear here when they join and complete their profiles. We never show fake or demo accounts.',
+    noResultsText:'Change the city or widen the age range to see more results.', resetSearch:'Reset search', pass:'Pass', like:'Like',
+    hideDetails:'Hide details', showDetails:'View all details', goalHidden:'Goal not shared', educationLabel:'Education', goalLabel:'Goal',
+    interestsLabel:'Interests', justMoment:'One moment…', passed:'Profile skipped.', likesSent:'Your like has been sent.', compatibility:'match',
+    likesSubtitle:'See who is interested in your profile and connect when interest is mutual.', received:'Received', sent:'Sent',
+    noIncoming:'No likes received yet', noOutgoing:'You have not sent any likes yet', completeAndInteract:'Complete your profile and interact with people to improve your chances of a match.',
+    goDiscover:'Go back to Discover and like someone who suits you.', waiting:'Waiting for mutual interest', passedStatus:'Passed',
+    yourChats:'Your chats', noChats:'No chats yet. Open Discover and start a conversation with someone compatible.',
+    lockedChat:'Subscribe to read this conversation', locked:'Locked', startGreeting:'Say hello to get started',
+    subscriptionText:'Registration and recommendations are free. Chat requires an active subscription.', chatFree:'Chat is currently free.',
+    noSubscription:'You do not have an active subscription.', payment:'Pay with Qi Card', paymentSoon:'Qi Card payments are being prepared and will be available soon. No payment is needed now.',
+    payer:'Transfer sender name', transaction:'Transaction reference on SuperQi receipt', receipt:'Transfer receipt image or PDF (optional)',
+    sendPayment:'I paid, submit request', sending:'Sending...', pending:'Your request is under review. Your subscription will activate after the transfer is verified.',
+    profileTitle:'Your Naseeb profile', aboutMe:'About me', noBio:'No bio yet', publicVisibility:'Visible to everyone',
+    changePhoto:'Change profile photo', uploadPhoto:'Upload profile photo', photoHint:'JPG, PNG or WebP image, up to 5 MB',
+    backProfile:'Back to my profile', accountEmail:'Email address', signIn:'Sign in', register:'Create a new account', newAccount:'New account',
+    password:'Password', passwordHint:'At least 8 characters', loginIntro:'Sign up or sign in with your email and password. No verification code or email is sent in this stage.',
+    enter:'Sign in', wait:'Please wait...', home:'Back to homepage',
+    maleLabel:'Male', femaleLabel:'Female', cityOther:'Other city in Iraq', profileSaved:'Saved successfully'
+  }
+}
+
+interface LanguageContextValue {
+  language: AppLanguage
+  setLanguage: (language: AppLanguage) => void
+  t: (key: string) => string
+}
+const LanguageContext = createContext<LanguageContextValue | null>(null)
+
+export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const [language, setLanguageState] = useState<AppLanguage>('ar')
+  useEffect(() => {
+    const stored = window.localStorage.getItem('naseeb-language')
+    if (stored === 'ar' || stored === 'ku' || stored === 'en') setLanguageState(stored)
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = language === 'ku' ? 'ckb' : language
+    document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl'
+    document.documentElement.dataset.language = language
+    document.documentElement.style.fontFamily = language === 'en' ? 'Inter, system-ui, sans-serif' : "'Tajawal', system-ui, sans-serif"
+  }, [language])
+  const setLanguage = (next: AppLanguage) => {
+    window.localStorage.setItem('naseeb-language', next)
+    setLanguageState(next)
+  }
+  const value = useMemo(() => ({
+    language, setLanguage,
+    t: (key: string) => dictionaries[language][key] ?? dictionaries.ar[key] ?? key
+  }), [language])
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
+}
+export function useLanguage() {
+  const value = useContext(LanguageContext)
+  if (!value) throw new Error('useLanguage must be used inside LanguageProvider')
+  return value
+}

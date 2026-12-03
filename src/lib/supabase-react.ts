@@ -76,6 +76,7 @@ async function mapProfile(row: any, own = false) {
     name: row.display_name,
     gender: row.gender,
     age: ageFromDate(row.birth_date),
+    birthDate: row.birth_date,
     city: row.city || 'مدينة عراقية أخرى',
     governorate: cityToGovernorate(row.city),
     education: EDUCATION_FROM_DB[row.education] || 'غير محدد',
@@ -391,16 +392,20 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
   if (path === 'profiles.upsertMine') {
     const user = await currentUser()
     const name = String(args.name ?? '').trim()
-    const age = Number(args.age)
+    const birthDate = String(args.birthDate ?? '')
+    const birth = new Date(`${birthDate}T00:00:00`)
+    const today = new Date()
+    let age = today.getFullYear() - birth.getFullYear()
+    if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--
     const bio = String(args.bio ?? '').trim()
     if (!args.confirmed) return fail('NOT_CONFIRMED', 'لازم تؤكد أنك مقيم في العراق وعمرك 18 فأكثر.')
     if (name.length < 1 || name.length > 30) return fail('BAD_NAME', 'الاسم لازم يكون بين 1 و30 حرف.')
-    if (!Number.isInteger(age) || age < 18 || age > 70) return fail('BAD_AGE', 'العمر لازم يكون بين 18 و70.')
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) || Number.isNaN(birth.getTime()) || birthDate > today.toISOString().slice(0, 10) || age < 18 || age > 70) return fail('BAD_AGE', 'أدخل تاريخ ميلاد صحيحاً، ويجب أن يكون عمرك بين 18 و70 سنة.')
     if (bio.length > 300) return fail('BAD_BIO', 'النبذة لازم تكون أقل من 300 حرف.')
     if (!Object.hasOwn(EDUCATION_TO_DB, args.education)) return fail('BAD_EDUCATION', 'اختر المستوى الدراسي من القائمة.')
     if (!Number.isInteger(args.minAge) || !Number.isInteger(args.maxAge) || args.minAge < 18 || args.maxAge < args.minAge || args.maxAge > 80) return fail('BAD_RANGE', 'نطاق العمر المطلوب غير صحيح.')
     const { error } = await supabase.from('profiles').upsert({
-      user_id: user.id, display_name: name, gender: args.gender, birth_date: asDate(age),
+      user_id: user.id, display_name: name, gender: args.gender, birth_date: birthDate,
       city: args.city, education: EDUCATION_TO_DB[args.education],
       job_title: String(args.job ?? '').trim() || null,
       relationship_goal: args.goal, about_me: bio, interests: [...new Set(args.interests || [])],

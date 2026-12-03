@@ -151,7 +151,7 @@ export function SignInForm() {
           </div>}
           {siteKey && <div ref={captchaRef} className="flex justify-center" />}
           {mode === 'register' && <label className="flex items-start gap-2 text-xs leading-relaxed">
-            <input type="checkbox" required className="mt-1" />
+            <input type="checkbox" name="termsAccepted" value="true" required className="mt-1" />
             <span>أوافق على <Link to="/terms" className="text-primary underline">شروط الاستخدام</Link> و<Link to="/privacy" className="text-primary underline">سياسة الخصوصية</Link>.</span>
           </label>}
           <Button type="submit" size="lg" className="w-full" disabled={isLoading || (!!siteKey && !captchaToken)}>

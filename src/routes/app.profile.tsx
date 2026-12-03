@@ -24,6 +24,8 @@ function ProfilePage() {
   const [section, setSection] = useState<ProfileSection>('home')
   const [avatarLoading, setAvatarLoading] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [accountError, setAccountError] = useState<string | null>(null)
 
   async function uploadAvatar(file?: File) {
     if (!file) return
@@ -135,6 +137,22 @@ function ProfilePage() {
           <p className="text-xs text-muted-foreground">{t('email')}</p>
           <p dir="ltr" className="mt-1 break-all text-sm font-medium">{user?.email || 'غير متوفر'}</p>
         </div>
+        <a href="/app/verification" className="block rounded-xl border border-border p-3 text-sm font-semibold text-primary underline">التحقق من العمر والهوية</a>
+        <div className="flex gap-4 text-sm"><a href="/terms" className="text-primary underline">شروط الاستخدام</a><a href="/privacy" className="text-primary underline">سياسة الخصوصية</a></div>
+        {accountError && <p role="alert" className="text-sm text-destructive">{accountError}</p>}
+        <Button variant="destructive" className="w-full" disabled={deleting} onClick={async () => {
+          if (!window.confirm('سيؤدي هذا إلى حذف حسابك وملفك ومحادثاتك وبياناتك نهائياً. هل تريد المتابعة؟')) return
+          setDeleting(true); setAccountError(null)
+          try {
+            const { error } = await supabase.rpc('delete_my_account')
+            if (error) throw error
+            await signOut()
+            window.location.href = '/'
+          } catch (e) {
+            setAccountError(e instanceof Error ? e.message : 'تعذر حذف الحساب.')
+            setDeleting(false)
+          }
+        }}>{deleting ? 'جارٍ حذف الحساب...' : 'حذف حسابي نهائياً'}</Button>
         <Button variant="outline" className="w-full" onClick={() => void signOut()}>
           {t('logout')}
         </Button>

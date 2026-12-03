@@ -123,14 +123,20 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (!mineRow) return fail('NO_PROFILE', 'أكمل ملفك الشخصي أولاً.')
     const mine = await mapProfile(mineRow, true)
     if (mine.suspended) return fail('SUSPENDED', 'حسابك موقوف.')
-    const { data, error } = await supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300)
+    const [{ data, error }, { data: outgoing, error: likesError }] = await Promise.all([
+      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300),
+      supabase.from('likes').select('to_user,action').eq('from_user', user.id),
+    ])
     if (error) throw error
-    const candidates = await Promise.all((data || []).map((row: any) => mapProfile(row)))
+    if (likesError) throw likesError
+    const seen = new Set((outgoing || []).map((item: any) => item.to_user))
+    const candidates = await Promise.all((data || []).filter((row: any) => !seen.has(row.user_id)).map((row: any) => mapProfile(row)))
     const matches = candidates.flatMap((candidate: any) => {
       const result = scoreMatch(mine, candidate)
       if (!result || candidate.suspended) return []
       return [{
         userId: candidate._id, name: candidate.name, age: candidate.age, city: candidate.city,
+        avatarUrl: candidate.avatarUrl,
         education: candidate.showEducation ? candidate.education : 'غير معروض',
         job: candidate.showJob ? candidate.job : 'غير معروض',
         goal: candidate.goal, goalHidden: !candidate.showGoal,
@@ -140,6 +146,28 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
       }]
     }).sort((a: any, b: any) => b.score - a.score).slice(0, 50)
     return ok({ matches })
+  }
+  if (path === 'likes.list') {
+    const user = await currentUser()
+    const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }] = await Promise.all([
+      supabase.from('likes').select('from_user,action,created_at').eq('to_user', user.id).in('action', ['like', 'super_like']).order('created_at', { ascending: false }).limit(100),
+      supabase.from('likes').select('to_user,action,created_at').eq('from_user', user.id).order('created_at', { ascending: false }).limit(100),
+    ])
+    if (incomingError) throw incomingError
+    if (outgoingError) throw outgoingError
+    const incomingItems = await Promise.all((incoming || []).map(async (item: any) => {
+      const row = await profileRow(item.from_user)
+      if (!row) return null
+      const p = await mapProfile(row)
+      return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, bio: p.showBio ? p.bio : '', action: item.action, at: item.created_at }
+    }))
+    const outgoingItems = await Promise.all((outgoing || []).map(async (item: any) => {
+      const row = await profileRow(item.to_user)
+      if (!row) return null
+      const p = await mapProfile(row)
+      return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, action: item.action, at: item.created_at }
+    }))
+    return ok({ incoming: incomingItems.filter(Boolean), outgoing: outgoingItems.filter(Boolean) })
   }
   if (path === 'billing.getPaymentInfo') {
     const { data, error } = await supabase.from('subscription_plans').select('id,name,price_iqd,duration_days')
@@ -320,6 +348,24 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     if (error) throw error
     return ok()
   }
+  if (path === 'likes.respond') {
+    const user = await currentUser()
+    if (user.id === args.otherUserId) return fail('SELF', 'ما تكدر تختار نفسك.')
+    if (!['like', 'pass', 'super_like'].includes(args.action)) return fail('BAD_ACTION', 'اختيار غير صحيح.')
+    const [mine, other] = await Promise.all([profileRow(user.id), profileRow(args.otherUserId)])
+    if (!other || !mine) return fail('NOT_FOUND', 'هذا الملف غير موجود.')
+    if (mine.gender === other.gender) return fail('NOT_ALLOWED', 'الإعجاب متاح للملفات المتوافقة فقط.')
+    const { error } = await supabase.from('likes').upsert({
+      from_user: user.id, to_user: args.otherUserId, action: args.action,
+    }, { onConflict: 'from_user,to_user' })
+    if (error) throw error
+    if (args.action === 'pass') return ok({ matched: false })
+    const [low, high] = [user.id, args.otherUserId].sort()
+    const { data: match, error: matchError } = await supabase.from('matches').select('id')
+      .eq('user_a', low).eq('user_b', high).eq('is_active', true).maybeSingle()
+    if (matchError) throw matchError
+    return ok({ matched: !!match, matchId: match?.id ?? null })
+  }
   if (path === 'chat.startConversation') {
     const user = await currentUser()
     if (user.id === args.otherUserId) return fail('SELF', 'ما تكدر تحادث نفسك.')
@@ -328,8 +374,11 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const mine = await mapProfile(mineRow, true)
     const other = await mapProfile(otherRow)
     if (mine.gender === other.gender || mine.suspended || other.suspended) return fail('NOT_ALLOWED', 'لا يمكن بدء المحادثة.')
-    if (!(await subscriptionActive(user.id))) return fail('SUBSCRIPTION_REQUIRED', 'المحادثة تحتاج اشتراكاً فعالاً.')
     const [low, high] = [user.id, args.otherUserId].sort()
+    const { data: mutualMatch, error: matchError } = await supabase.from('matches').select('id')
+      .eq('user_a', low).eq('user_b', high).eq('is_active', true).maybeSingle()
+    if (matchError) throw matchError
+    if (!mutualMatch && !(await subscriptionActive(user.id))) return fail('SUBSCRIPTION_REQUIRED', 'لازم يصير إعجاب متبادل حتى تفتح المحادثة مجاناً، أو تفعّل اشتراكك.')
     const { data: existing, error: lookupError } = await supabase.from('app_conversations').select('id').eq('user_low', low).eq('user_high', high).maybeSingle()
     if (lookupError) throw lookupError
     if (existing) return ok({ conversationId: existing.id })

@@ -1,153 +1,99 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@/lib/supabase-react'
 import { api } from '@/lib/api-ref'
 import type { Id } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { GOAL_LABEL } from '@/lib/matching'
+import { CITIES, GOAL_LABEL } from '@/lib/matching'
 import type { Goal } from '@/lib/matching'
 
-export const Route = createFileRoute('/app/')({
-  component: Discover,
-})
+export const Route = createFileRoute('/app/')({ component: Discover })
 
 interface MatchView {
-  userId: Id<'users'>
-  name: string
-  age: number
-  city: string
-  education: string
-  job: string
-  goal: Goal
-  goalHidden?: boolean
-  interests: string[]
-  bio: string
-  score: number
-  reasons: string[]
+  userId: Id<'users'>; name: string; age: number; city: string; education: string; job: string;
+  goal: Goal; goalHidden?: boolean; interests: string[]; bio: string; avatarUrl?: string | null;
+  score: number; reasons: string[]
 }
 
 function Discover() {
   const result = useQuery(api.profiles.discover)
+  const respond = useMutation(api.likes.respond)
   const start = useMutation(api.chat.startConversation)
   const navigate = useNavigate()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [processedIds, setProcessedIds] = useState<Set<string>>(() => new Set())
+  const [search, setSearch] = useState('')
+  const [city, setCity] = useState('الكل')
+  const [minAge, setMinAge] = useState('18')
+  const [maxAge, setMaxAge] = useState('70')
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
 
-  async function openChat(userId: Id<'users'>) {
-    setError(null)
-    setBusyId(userId)
+  const visible = useMemo(() => {
+    if (!result?.ok) return []
+    const q = search.trim().toLocaleLowerCase()
+    return (result.matches as MatchView[]).filter((m) =>
+      !processedIds.has(m.userId) && (city === 'الكل' || m.city === city) &&
+      m.age >= Number(minAge || 18) && m.age <= Number(maxAge || 70) &&
+      (!q || m.name.toLocaleLowerCase().includes(q) || m.city.toLocaleLowerCase().includes(q))
+    )
+  }, [result, processedIds, search, city, minAge, maxAge])
+
+  async function choose(person: MatchView, action: 'like' | 'pass') {
+    setBusyId(person.userId); setNotice(null)
     try {
-      const res = await start({ otherUserId: userId })
-      if (res.ok) {
-        await navigate({
-          to: '/app/chat/$conversationId',
-          params: { conversationId: res.conversationId },
-        })
-      } else if (res.code === 'SUBSCRIPTION_REQUIRED') {
-        await navigate({ to: '/app/subscribe' })
-      } else {
-        setError(res.message)
-      }
-    } catch {
-      setError('صار خطأ. جرّب مرة ثانية.')
-    } finally {
-      setBusyId(null)
-    }
+      const response = await respond({ otherUserId: person.userId, action })
+      if (!response.ok) throw new Error(response.message)
+      setProcessedIds((old) => new Set(old).add(person.userId))
+      if (action === 'pass') setNotice({ tone: 'success', text: 'تم تخطي الملف.' })
+      else if (response.matched) {
+        setNotice({ tone: 'success', text: 'صار إعجاب متبادل بينك وبين ' + person.name + '!' })
+        const conversation = await start({ otherUserId: person.userId })
+        if (conversation.ok) await navigate({ to: '/app/chat/$conversationId', params: { conversationId: conversation.conversationId } })
+        else setNotice({ tone: 'error', text: conversation.message })
+      } else setNotice({ tone: 'success', text: 'تم إرسال إعجابك إلى ' + person.name + '. إذا أعجب بيك هم، يصير تطابق وتفتح المحادثة.' })
+    } catch (error) {
+      setNotice({ tone: 'error', text: error instanceof Error ? error.message : 'تعذر تنفيذ العملية. جرّب مرة ثانية.' })
+    } finally { setBusyId(null) }
   }
 
-  if (result === undefined) {
-    return <p className="text-center text-muted-foreground">جاري التحميل...</p>
-  }
-  if (!result.ok) {
-    return <p className="rounded-xl bg-secondary p-4 text-sm">{result.message}</p>
-  }
+  if (result === undefined) return <div className="grid min-h-[55vh] place-items-center"><p className="text-sm text-muted-foreground">نجهّز لك الأشخاص المناسبين…</p></div>
+  if (!result.ok) return <p className="rounded-2xl border border-border bg-card p-5 text-sm">{result.message}</p>
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold">ترشيحاتك</h1>
-        <p className="text-sm text-muted-foreground">
-          أشخاص حقيقيون مسجلون بالتطبيق، مرتبون حسب نسبة التوافق.
-        </p>
+    <section className="space-y-5">
+      <div className="overflow-hidden rounded-[28px] bg-gradient-to-l from-[#6f2346] via-[#8e3158] to-[#b76b83] p-5 text-white shadow-lg">
+        <div className="flex items-center justify-between gap-3"><div>
+          <p className="text-xs font-bold tracking-wide text-white/75">نصيب · رحلة البحث عن شريك</p>
+          <h1 className="mt-2 text-2xl font-extrabold">اكتشف الأشخاص</h1>
+          <p className="mt-1 text-sm text-white/80">تعارف جاد يبدأ بتوافق واحترام متبادل.</p>
+        </div><div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-3xl">♡</div></div>
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-white/85"><span className="rounded-full bg-white/15 px-3 py-1.5">إعجاب متبادل</span><span className="rounded-full bg-white/15 px-3 py-1.5">محادثة خاصة</span><span className="rounded-full bg-white/15 px-3 py-1.5">خصوصية</span></div>
       </div>
-
-      {error && (
-        <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-medium text-destructive">
-          {error}
-        </p>
-      )}
-
-      {result.matches.length === 0 ? (
-        <div className="space-y-2 rounded-xl border border-border bg-card p-5 text-center leading-relaxed">
-          <p className="font-bold">ما في ترشيحات تطابق شروطك حالياً</p>
-          <p className="text-sm text-muted-foreground">
-            التطبيق جديد وعدد المسجلين قليل. جرّب توسّع نطاق العمر أو ألغِ شرط المدينة من "حسابي"، ورجّع بعد يوم أو يومين.
-          </p>
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {result.matches.map((m: MatchView) => (
-            <li key={m.userId} className="space-y-3 rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center gap-3">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-lg font-extrabold text-secondary-foreground">
-                  {m.name.charAt(0)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold">
-                    {m.name}، {m.age} سنة
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {m.city} · {m.job} · {m.education}
-                  </p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xl font-extrabold text-primary">{m.score}%</p>
-                  <p className="text-xs text-muted-foreground">توافق</p>
-                </div>
-              </div>
-
-              {m.bio && <p className="text-sm leading-relaxed">{m.bio}</p>}
-
-              <div className="flex flex-wrap gap-2">
-                <span className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
-                  {m.goalHidden ? 'الهدف مخفي' : GOAL_LABEL[m.goal]}
-                </span>
-                {m.reasons.map((r) => (
-                  <span
-                    key={r}
-                    className="rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground"
-                  >
-                    {r}
-                  </span>
-                ))}
-              </div>
-
-              {expandedId === m.userId && (
-                <div className="space-y-2 rounded-xl border border-border bg-background p-3 text-sm">
-                  <h3 className="font-bold">الملف الشخصي — المعلومات الظاهرة للعام</h3>
-                  {m.education !== 'غير معروض' && <p><strong>الدراسة:</strong> {m.education}</p>}
-                  {m.job !== 'غير معروض' && <p><strong>العمل:</strong> {m.job}</p>}
-                  {!m.goalHidden && <p><strong>الهدف:</strong> {GOAL_LABEL[m.goal]}</p>}
-                  {m.interests.length > 0 && <p><strong>الاهتمامات:</strong> {m.interests.join('، ')}</p>}
-                  {m.bio !== 'غير معروض' && <p className="whitespace-pre-wrap">{m.bio}</p>}
-                  {m.education === 'غير معروض' && m.job === 'غير معروض' && m.goalHidden && m.interests.length === 0 && m.bio === 'غير معروض' && <p className="text-muted-foreground">هذا الشخص مخفي معلوماته الإضافية.</p>}
-                </div>
-              )}
-              <Button variant="outline" className="w-full" onClick={() => setExpandedId(expandedId === m.userId ? null : m.userId)}>
-                {expandedId === m.userId ? 'إغلاق الملف الشخصي' : 'عرض الملف الشخصي'}
-              </Button>
-              <Button
-                className="w-full"
-                disabled={busyId === m.userId}
-                onClick={() => void openChat(m.userId)}
-              >
-                {busyId === m.userId ? 'جاري الفتح...' : 'ابدأ محادثة'}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+        <div className="flex items-center justify-between"><h2 className="font-extrabold">تصفية النتائج</h2><button type="button" className="text-xs font-bold text-primary" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70') }}>مسح الفلاتر</button></div>
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث بالاسم أو المدينة" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+        <div className="grid grid-cols-3 gap-2">
+          <label className="col-span-3 space-y-1"><span className="text-xs font-semibold text-muted-foreground">المدينة</span><select value={city} onChange={(e) => setCity(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"><option value="الكل">كل المدن</option>{CITIES.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label className="space-y-1"><span className="text-xs font-semibold text-muted-foreground">العمر من</span><input type="number" min="18" max="70" value={minAge} onChange={(e) => setMinAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
+          <label className="col-span-2 space-y-1"><span className="text-xs font-semibold text-muted-foreground">العمر إلى</span><input type="number" min="18" max="70" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-2 text-sm" /></label>
+        </div><p className="text-xs text-muted-foreground">تظهر الملفات التي تطابق شروط العمر والتوافق المتبادل.</p>
+      </div>
+      {notice && <p role="status" className={notice.tone === 'success' ? 'rounded-xl bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300' : 'rounded-xl bg-destructive/10 p-3 text-sm font-semibold text-destructive'}>{notice.text}</p>}
+      <div className="flex items-center justify-between"><h2 className="font-extrabold">مقترحات تناسبك</h2><span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold">{visible.length} ملف</span></div>
+      {visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center"><div className="mx-auto grid size-16 place-items-center rounded-2xl bg-secondary text-3xl">♡</div><h3 className="mt-4 font-extrabold">{result.matches.length === 0 ? 'بعد ما عدنا ملفات مناسبة' : 'ماكو نتائج بهالفلاتر'}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{result.matches.length === 0 ? 'لما ينضم أشخاص جدد وتكتمل ملفاتهم، راح تظهر هنا. ما نعرض حسابات وهمية أو بيانات تجريبية.' : 'غيّر المدينة أو وسّع نطاق العمر حتى تشوف نتائج أكثر.'}</p><Button variant="outline" className="mt-4" onClick={() => { setSearch(''); setCity('الكل'); setMinAge('18'); setMaxAge('70'); setProcessedIds(new Set()) }}>إعادة ضبط البحث</Button></div> :
+        <div className="space-y-4">{visible.map((m) => <article key={m.userId} className="overflow-hidden rounded-[26px] border border-border bg-card shadow-sm">
+          <div className="relative h-64 overflow-hidden bg-gradient-to-br from-[#f1dce4] via-[#ead5dc] to-[#d5e7e2]">
+            {m.avatarUrl ? <img src={m.avatarUrl} alt={'صورة ' + m.name} className="size-full object-cover" /> : <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_35%,#fff8fb_0%,#ead5df_45%,#c8ded8_100%)]"><div className="grid size-32 place-items-center rounded-full border-4 border-white/80 bg-white/60 text-6xl font-extrabold text-[#8e3158] shadow-xl">{m.name.charAt(0)}</div></div>}
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 pt-16 text-white"><div className="flex items-end justify-between gap-3"><div><h3 className="text-2xl font-extrabold">{m.name}، {m.age}</h3><p className="mt-1 text-sm text-white/90">{m.city}{m.job !== 'غير معروض' ? ' · ' + m.job : ''}</p></div><span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-sm font-extrabold backdrop-blur">{m.score}% توافق</span></div></div>
+          </div>
+          <div className="space-y-4 p-4"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{m.goalHidden ? 'الهدف غير معلن' : GOAL_LABEL[m.goal]}</span>{m.education !== 'غير معروض' && <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium">{m.education}</span>}{m.reasons.slice(0, 2).map((reason) => <span key={reason} className="rounded-full bg-secondary px-3 py-1.5 text-xs">{reason}</span>)}</div>
+            {m.bio && m.bio !== 'غير معروض' && <p className="text-sm leading-7 text-foreground/85">{m.bio}</p>}
+            {m.interests.length > 0 && <div><p className="mb-2 text-xs font-bold text-muted-foreground">الاهتمامات</p><div className="flex flex-wrap gap-2">{m.interests.map((item) => <span key={item} className="rounded-lg border border-border px-2.5 py-1 text-xs">{item}</span>)}</div></div>}
+            {expandedId === m.userId && <div className="space-y-2 rounded-xl bg-secondary/60 p-3 text-sm"><p><strong>المدينة:</strong> {m.city}</p>{m.education !== 'غير معروض' && <p><strong>الدراسة:</strong> {m.education}</p>}{m.job !== 'غير معروض' && <p><strong>العمل:</strong> {m.job}</p>}{!m.goalHidden && <p><strong>الهدف:</strong> {GOAL_LABEL[m.goal]}</p>}{m.bio === 'غير معروض' && <p className="text-muted-foreground">بعض المعلومات مخفية حسب إعدادات الخصوصية لصاحب الملف.</p>}</div>}
+            <button type="button" onClick={() => setExpandedId(expandedId === m.userId ? null : m.userId)} className="w-full text-center text-sm font-bold text-primary">{expandedId === m.userId ? 'إخفاء التفاصيل' : 'عرض كل التفاصيل'}</button>
+            <div className="grid grid-cols-[1fr_1.4fr] gap-3 border-t border-border pt-4"><Button variant="outline" className="h-12 rounded-xl" disabled={busyId === m.userId} onClick={() => void choose(m, 'pass')}>تخطي</Button><Button className="h-12 rounded-xl bg-[#8e3158] text-white hover:bg-[#702342]" disabled={busyId === m.userId} onClick={() => void choose(m, 'like')}>{busyId === m.userId ? 'لحظة…' : '♡ إعجاب'}</Button></div>
+          </div></article>)}</div>}
     </section>
   )
 }

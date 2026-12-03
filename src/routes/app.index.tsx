@@ -49,7 +49,7 @@ function Discover() {
       setProcessedIds((old) => new Set(old).add(person.userId))
       if (action === 'pass') setNotice({ tone: 'success', text: t('passed') })
       else if (response.matched) {
-        setNotice({ tone: 'success', text: (language === 'en' ? 'You matched with ' : language === 'ku' ? 'حەزی دوولایەنە لەگەڵ ' : 'صار {t('mutualLike')} بينك وبين ') + person.name + '!' })
+        setNotice({ tone: 'success', text: (language === 'en' ? 'You matched with ' : language === 'ku' ? 'حەزی دوولایەنە لەگەڵ ' : 'صار إعجاب متبادل بينك وبين ') + person.name + '!' })
         const conversation = await start({ otherUserId: person.userId })
         if (conversation.ok) await navigate({ to: '/app/chat/$conversationId', params: { conversationId: conversation.conversationId } })
         else setNotice({ tone: 'error', text: conversation.message })

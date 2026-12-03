@@ -168,8 +168,11 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     ])
     if (error) throw error
     if (likesError) throw likesError
+    const { data: blockRows, error: blockError } = await supabase.from('blocks').select('blocker_id,blocked_id').or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`)
+    if (blockError) throw blockError
+    const blockedIds = new Set((blockRows || []).map((b: any) => b.blocker_id === user.id ? b.blocked_id : b.blocker_id))
     const seen = new Set((outgoing || []).map((item: any) => item.to_user))
-    const candidates = await Promise.all((data || []).filter((row: any) => !seen.has(row.user_id)).map((row: any) => mapProfile(row)))
+    const candidates = await Promise.all((data || []).filter((row: any) => !seen.has(row.user_id) && !blockedIds.has(row.user_id)).map((row: any) => mapProfile(row)))
     const matches = candidates.flatMap((candidate: any) => {
       const result = scoreMatch(mine, candidate)
       if (!result || candidate.suspended) return []
@@ -210,6 +213,22 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
       return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, action: item.action, matched: matchedUsers.has(item.to_user), at: item.created_at }
     }))
     return ok({ incoming: incomingItems.filter(Boolean), outgoing: outgoingItems.filter(Boolean) })
+  }
+  if (path === 'safety.listBlocks') {
+    const user = await currentUser()
+    const { data: rows, error } = await supabase.from('blocks').select('blocker_id,blocked_id,created_at')
+      .or(`blocker_id.eq.${user.id},blocked_id.eq.${user.id}`).order('created_at', { ascending: false })
+    if (error) throw error
+    const items = await Promise.all((rows || []).map(async (b: any) => {
+      const blockedByMe = b.blocker_id === user.id
+      const otherId = blockedByMe ? b.blocked_id : b.blocker_id
+      const row = await profileRow(otherId)
+      if (!row) return null
+      const p = await mapProfile(row)
+      return { userId: otherId, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, blockedByMe, createdAt: b.created_at }
+    }))
+    const clean = items.filter(Boolean)
+    return ok({ items: clean, blockedByMe: clean.filter((x: any) => x.blockedByMe), blockedMe: clean.filter((x: any) => !x.blockedByMe) })
   }
   if (path === 'billing.getPaymentInfo') {
     const { data, error } = await supabase.from('subscription_plans').select('id,name,price_iqd,duration_days')
@@ -397,6 +416,9 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const [mine, other] = await Promise.all([profileRow(user.id), profileRow(args.otherUserId)])
     if (!other || !mine) return fail('NOT_FOUND', 'هذا الملف غير موجود.')
     if (mine.gender === other.gender) return fail('NOT_ALLOWED', 'الإعجاب متاح للملفات المتوافقة فقط.')
+    const { data: blockedPair, error: blockedError } = await supabase.from('blocks').select('blocker_id').or(`and(blocker_id.eq.${user.id},blocked_id.eq.${args.otherUserId}),and(blocker_id.eq.${args.otherUserId},blocked_id.eq.${user.id})`).limit(1)
+    if (blockedError) throw blockedError
+    if (blockedPair?.length) return fail('BLOCKED', 'لا يمكن الإعجاب بهذا الحساب بسبب وجود حظر بينكما.')
     const { error } = await supabase.from('likes').upsert({
       from_user: user.id, to_user: args.otherUserId, action: args.action,
     }, { onConflict: 'from_user,to_user' })
@@ -416,6 +438,9 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const mine = await mapProfile(mineRow, true)
     const other = await mapProfile(otherRow)
     if (mine.gender === other.gender || mine.suspended || other.suspended) return fail('NOT_ALLOWED', 'لا يمكن بدء المحادثة.')
+    const { data: blockedPair, error: blockedError } = await supabase.from('blocks').select('blocker_id').or(`and(blocker_id.eq.${user.id},blocked_id.eq.${args.otherUserId}),and(blocker_id.eq.${args.otherUserId},blocked_id.eq.${user.id})`).limit(1)
+    if (blockedError) throw blockedError
+    if (blockedPair?.length) return fail('BLOCKED', 'لا يمكن فتح المحادثة لأن أحد الطرفين حظر الآخر.')
     const [low, high] = [user.id, args.otherUserId].sort()
     const { data: mutualMatch, error: matchError } = await supabase.from('matches').select('id')
       .eq('user_a', low).eq('user_b', high).eq('is_active', true).maybeSingle()
@@ -444,6 +469,13 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const text = String(args.text ?? '').trim()
     if (!text) return fail('EMPTY', 'اكتب رسالة أولاً.')
     if (text.length > 1000) return fail('TOO_LONG', 'الرسالة طويلة جداً.')
+    const { data: conversation, error: conversationError } = await supabase.from('app_conversations').select('user_low,user_high').eq('id', args.conversationId).maybeSingle()
+    if (conversationError) throw conversationError
+    if (!conversation || (conversation.user_low !== user.id && conversation.user_high !== user.id)) return fail('NOT_FOUND', 'المحادثة غير موجودة.')
+    const otherId = conversation.user_low === user.id ? conversation.user_high : conversation.user_low
+    const { data: blockedPair, error: blockedError } = await supabase.from('blocks').select('blocker_id').or(`and(blocker_id.eq.${user.id},blocked_id.eq.${otherId}),and(blocker_id.eq.${otherId},blocked_id.eq.${user.id})`).limit(1)
+    if (blockedError) throw blockedError
+    if (blockedPair?.length) return fail('BLOCKED', 'لا يمكن إرسال رسائل بسبب وجود حظر بينكما.')
     const { error } = await supabase.from('app_messages').insert({
       conversation_id: args.conversationId, sender_id: user.id, body: text,
     })
@@ -459,6 +491,12 @@ async function mutateApi(path: string, args: AnyArgs = {}): Promise<any> {
     const { error } = await supabase.from('blocks').upsert({
       blocker_id: user.id, blocked_id: args.otherUserId,
     }, { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true })
+    if (error) throw error
+    return ok()
+  }
+  if (path === 'safety.unblockUser') {
+    const user = await currentUser()
+    const { error } = await supabase.from('blocks').delete().eq('blocker_id', user.id).eq('blocked_id', args.otherUserId)
     if (error) throw error
     return ok()
   }

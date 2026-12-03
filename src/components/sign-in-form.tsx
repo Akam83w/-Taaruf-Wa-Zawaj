@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useLanguage } from '@/lib/i18n'
+import { LanguageSwitcher } from '@/components/language-switcher'
 
 type AuthMode = 'login' | 'register'
 
@@ -55,7 +56,7 @@ export function SignInForm() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-6">
+      <div className="w-full max-w-sm space-y-5 rounded-2xl border border-border bg-card p-6">\n        <div className="flex justify-end"><LanguageSwitcher compact /></div>
         <div className="space-y-1 text-center">
           <p className="text-2xl font-extrabold text-primary">نصيب</p>
           <h1 className="text-lg font-bold">{mode === 'register' ? t('register') : t('signIn')}</h1>

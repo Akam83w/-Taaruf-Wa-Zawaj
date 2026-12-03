@@ -104,6 +104,9 @@ function ProfileGate() {
           >
             ترشيحات
           </Link>
+          <Link to="/app/likes" activeProps={activeProps} inactiveProps={inactiveProps}>
+            الإعجابات
+          </Link>
           <Link to="/app/chats" activeProps={activeProps} inactiveProps={inactiveProps}>
             محادثات
           </Link>

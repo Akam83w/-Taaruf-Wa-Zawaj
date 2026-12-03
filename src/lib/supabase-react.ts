@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { cityToGovernorate } from '@/lib/matching'
 
 type AnyArgs = Record<string, any>
 type Result = { ok: true; [key: string]: any } | { ok: false; code: string; message: string }
@@ -22,6 +21,24 @@ const REPORT_REASON_TO_DB: Record<string, string> = {
 const REPORT_REASON_FROM_DB: Record<string, string> = {
   harassment: 'إساءة أو تحرش', fake_profile: 'حساب وهمي', scam: 'طلب مال أو احتيال',
   inappropriate_content: 'محتوى غير لائق', underage: 'قاصر', other: 'سبب آخر',
+}
+const CITY_GOVERNORATES: Record<string, string> = {
+  'بغداد': 'بغداد', 'نينوى': 'نينوى', 'البصرة': 'البصرة', 'أربيل': 'أربيل',
+  'السليمانية': 'السليمانية', 'دهوك': 'دهوك', 'كركوك': 'كركوك', 'الأنبار': 'الأنبار',
+  'ديالى': 'ديالى', 'صلاح الدين': 'صلاح الدين', 'بابل': 'بابل', 'كربلاء': 'كربلاء',
+  'النجف': 'النجف', 'واسط': 'واسط', 'ميسان': 'ميسان', 'ذي قار': 'ذي قار',
+  'المثنى': 'المثنى', 'القادسية': 'القادسية',
+  'الموصل': 'نينوى', 'الحمدانية': 'نينوى', 'تلعفر': 'نينوى', 'سنجار': 'نينوى', 'بعشيقة': 'نينوى',
+  'بغداد الجديدة': 'بغداد', 'أبو غريب': 'بغداد', 'المدائن': 'بغداد',
+  'الزبير': 'البصرة', 'القرنة': 'البصرة', 'سوران': 'أربيل',
+  'زاخو': 'دهوك', 'عقرة': 'دهوك', 'حلبجة': 'السليمانية', 'الحويجة': 'كركوك',
+  'الرمادي': 'الأنبار', 'الفلوجة': 'الأنبار', 'حديثة': 'الأنبار',
+  'بعقوبة': 'ديالى', 'خانقين': 'ديالى', 'تكريت': 'صلاح الدين', 'سامراء': 'صلاح الدين',
+  'الحلة': 'بابل', 'المسيب': 'بابل', 'الكوت': 'واسط', 'العمارة': 'ميسان',
+  'الناصرية': 'ذي قار', 'السماوة': 'المثنى', 'الديوانية': 'القادسية',
+}
+function cityToGovernorate(value?: string | null) {
+  return CITY_GOVERNORATES[value || ''] || ''
 }
 const asDate = (age: number) => {
   const year = new Date().getFullYear() - age

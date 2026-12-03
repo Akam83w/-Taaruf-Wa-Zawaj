@@ -103,15 +103,6 @@ async function subscriptionActive(userId: string) {
   if (error) throw error
   return (data?.length ?? 0) > 0
 }
-function workCategory(value: string) {
-  const text = String(value || '').trim().toLocaleLowerCase()
-  if (!text) return ''
-  if (/طالب|طالبة|student/.test(text)) return 'student'
-  if (/لا أعمل|عاطل|بدون عمل|غير موظف|unemployed|not working/.test(text)) return 'not-working'
-  if (/غير محدد|غير معروض|none|n\\/a/.test(text)) return ''
-  return 'working'
-}
-
 function scoreMatch(me: any, other: any) {
   if (me.gender === other.gender || other.age < me.minAge || other.age > me.maxAge ||
       me.age < other.minAge || me.age > other.maxAge) return null
@@ -152,7 +143,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
     const mine = await mapProfile(mineRow, true)
     if (mine.suspended) return fail('SUSPENDED', 'حسابك موقوف.')
     const [{ data, error }, { data: outgoing, error: likesError }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(1000),
+      supabase.from('profiles').select('*').eq('is_visible', true).neq('user_id', user.id).limit(300),
       supabase.from('likes').select('to_user,action').eq('from_user', user.id),
     ])
     if (error) throw error
@@ -172,7 +163,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
         bio: candidate.showBio ? candidate.bio : 'غير معروض',
         score: result.score, reasons: result.reasons,
       }]
-    }).sort((a: any, b: any) => b.score - a.score)
+    }).sort((a: any, b: any) => b.score - a.score).slice(0, 50)
     return ok({ matches })
   }
   if (path === 'likes.list') {

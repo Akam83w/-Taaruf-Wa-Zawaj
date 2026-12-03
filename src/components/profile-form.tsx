@@ -5,7 +5,7 @@ import { api } from '@/lib/api-ref'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
-  CITIES,
+  IRAQ_CITIES,
   EDUCATION,
   INTERESTS,
 } from '@/lib/matching'
@@ -255,14 +255,14 @@ export function ProfileForm({
         <p className="text-xs text-muted-foreground">{language === 'en' ? 'Your exact date is private; only your age is shown.' : language === 'ku' ? 'بەرواری تەواو نهێنییە؛ تەنها تەمەنت پیشان دەدرێت.' : 'تاريخ الميلاد الكامل يبقى خاصاً؛ يظهر عمرك فقط.'}</p>
       </Field>
 
-      <Field label={t('governorate')}>
+      <Field label={t('city')}>
         <select
           className={selectClass}
           value={form.city}
           onChange={(e) => update('city', e.target.value)}
         >
           <option value="">{t('choose')}</option>
-          {CITIES.map((c) => (
+          {IRAQ_CITIES.map((c) => (
             <option key={c} value={c}>
               {translateOption(c, language)}
             </option>

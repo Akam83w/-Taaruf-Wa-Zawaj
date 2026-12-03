@@ -119,8 +119,8 @@ function ChatPage() {
         </Link>
         <h1 className="text-lg font-extrabold">{data.otherName}</h1>
         <div className="flex gap-1">
-          <Button variant="outline" size="sm" onClick={() => setProfileOpen((o) => !o)}{t('chatProfile')}</Button>
-          <Button variant="outline" size="sm" onClick={() => void doBlock()}{t('block')}</Button>
+          <Button variant="outline" size="sm" onClick={() => setProfileOpen((o) => !o)}>{t('chatProfile')}</Button>
+          <Button variant="outline" size="sm" onClick={() => void doBlock()}>{t('block')}</Button>
           <Button variant="ghost" size="sm" onClick={() => setMenuOpen((o) => !o)}>⋯</Button>
         </div>
       </div>
@@ -141,7 +141,7 @@ function ChatPage() {
                 <option value="">{t('reportReason')}</option>
                 {REPORT_REASONS.map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {translateOption(r, language)}
                   </option>
                 ))}
               </select>
@@ -183,7 +183,7 @@ function ChatPage() {
               {otherProfile.interests.length > 0 && <div><p className="mb-1 text-sm font-bold">{t('interestsLabel')}</p><div className="flex flex-wrap gap-2">{otherProfile.interests.map((interest) => <span key={interest} className="rounded-full bg-secondary px-3 py-1 text-xs">{interest}</span>)}</div></div>}
               {otherProfile.bio && <p className="whitespace-pre-wrap text-sm leading-relaxed">{otherProfile.bio}</p>}
               {!otherProfile.education && !otherProfile.job && !otherProfile.goal && !otherProfile.interests.length && !otherProfile.bio && <p className="text-sm text-muted-foreground">{t('otherHidden')}</p>}
-              <Button variant="ghost" size="sm" onClick={() => setProfileOpen(false)}{t('closeProfile')}</Button>
+              <Button variant="ghost" size="sm" onClick={() => setProfileOpen(false)}>{t('closeProfile')}</Button>
             </div>
           )}
         </div>

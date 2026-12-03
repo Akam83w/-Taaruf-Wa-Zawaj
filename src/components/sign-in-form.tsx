@@ -60,7 +60,7 @@ export function SignInForm() {
       script.addEventListener('load', render)
       return () => script?.removeEventListener('load', render)
     }
-  }, [siteKey, mode]);
+  }, [siteKey]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -105,7 +105,7 @@ export function SignInForm() {
     setError(null)
     setSuccess(null)
     setCaptchaToken('')
-    captchaWidget.current = null
+    if (captchaWidget.current && window.turnstile) window.turnstile.reset(captchaWidget.current)
     startedAt.current = Date.now()
   }
 

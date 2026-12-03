@@ -223,13 +223,14 @@ export function ProfileForm({
     <section className="space-y-5">
       <h2 className="text-2xl font-extrabold">{t('aboutYou')}</h2>
 
-      <Field label={t('firstName')}>
+      <Field label="الاسم الظاهر للأعضاء">
         <Input
           value={form.name}
           maxLength={30}
           onChange={(e) => update('name', e.target.value)}
-          placeholder="Ahmed"
+          placeholder="اسمك أو اسم مستعار"
         />
+        <p className="text-xs leading-6 text-muted-foreground">اختار الاسم اللي تحب يظهر بملفك. مو مطلوب تكتب اسمك الثلاثي أو الاسم الموجود بالهوية؛ بيانات الوثيقة تبقى خاصة بالمراجعة فقط.</p>
       </Field>
 
       <div className="space-y-1.5">

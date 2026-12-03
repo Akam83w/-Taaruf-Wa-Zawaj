@@ -42,8 +42,8 @@ function Chats() {
                   <p className="font-bold">{c.otherName}</p>
                   <p className="truncate text-sm text-muted-foreground">
                     {c.locked
-                      ? {t('lockedChat')}
-                      : c.lastMessagePreview || {t('startGreeting')}}
+                      ? t('lockedChat')
+                      : c.lastMessagePreview || t('startGreeting')}
                   </p>
                 </div>
                 {c.locked && (

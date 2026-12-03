@@ -163,7 +163,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
         bio: candidate.showBio ? candidate.bio : 'غير معروض',
         score: result.score, reasons: result.reasons,
       }]
-    }).sort((a: any, b: any) => b.score - a.score).slice(0, 50)
+    }).sort((a: any, b: any) => b.score - a.score)
     return ok({ matches })
   }
   if (path === 'likes.list') {

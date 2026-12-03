@@ -188,12 +188,15 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
   }
   if (path === 'likes.list') {
     const user = await currentUser()
-    const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }] = await Promise.all([
+    const [{ data: incoming, error: incomingError }, { data: outgoing, error: outgoingError }, { data: matches, error: matchesError }] = await Promise.all([
       supabase.from('likes').select('from_user,action,created_at').eq('to_user', user.id).in('action', ['like', 'super_like']).order('created_at', { ascending: false }).limit(100),
       supabase.from('likes').select('to_user,action,created_at').eq('from_user', user.id).order('created_at', { ascending: false }).limit(100),
+      supabase.from('matches').select('user_a,user_b').eq('is_active', true).or(`user_a.eq.${user.id},user_b.eq.${user.id}`),
     ])
     if (incomingError) throw incomingError
     if (outgoingError) throw outgoingError
+    if (matchesError) throw matchesError
+    const matchedUsers = new Set((matches || []).map((m: any) => m.user_a === user.id ? m.user_b : m.user_a))
     const incomingItems = await Promise.all((incoming || []).map(async (item: any) => {
       const row = await profileRow(item.from_user)
       if (!row) return null
@@ -204,7 +207,7 @@ async function queryApi(path: string, args: AnyArgs = {}): Promise<any> {
       const row = await profileRow(item.to_user)
       if (!row) return null
       const p = await mapProfile(row)
-      return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, action: item.action, at: item.created_at }
+      return { userId: p._id, name: p.name, age: p.age, city: p.city, avatarUrl: p.avatarUrl, action: item.action, matched: matchedUsers.has(item.to_user), at: item.created_at }
     }))
     return ok({ incoming: incomingItems.filter(Boolean), outgoing: outgoingItems.filter(Boolean) })
   }
